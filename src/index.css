@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+
+/*
+ * Brand tokens for Trick Studios.
+ * Colors and fonts are placeholders until the final brand kit is provided —
+ * update the values here and every `bg-trick-*` / `font-trick-*` usage
+ * across the app updates with it. Never hardcode hex values or font
+ * stacks in components.
+ */
+@theme {
+  --color-trick-purple: #8b2fe0;
+  --color-trick-violet: #6c2bd9;
+  --color-trick-blue: #3bc9f0;
+  --color-trick-pink: #e04fd1;
+  --color-trick-black: #0a0a0f;
+  --color-trick-dark: #16121f;
+  --color-trick-white: #ffffff;
+  --color-trick-gray: #9a96a3;
+
+  --font-trick-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-trick-heading: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-trick-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+
+html {
+  /* Lenis drives smooth scrolling; native smooth-scroll would fight it */
+  scroll-behavior: auto;
+}
+
+body {
+  @apply bg-trick-black text-trick-white font-trick-sans;
+}
