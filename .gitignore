@@ -17,6 +17,9 @@ dist-ssr
 .env.*
 !.env.example
 
+# Dev screenshots (playwright script for visual review)
+.screenshots
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

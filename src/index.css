@@ -22,6 +22,32 @@
   --font-trick-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
 }
 
+/*
+ * The site's recurring corner-cut mask: top-left and bottom-right corners
+ * cut on the diagonal, top-right/bottom-left left square. An earlier pass
+ * pasted the exact clip-path polygon measured off one specific element
+ * (a much wider/flatter box) verbatim onto the Button component; because
+ * clip-path coordinates are percentages of each element's OWN box, that
+ * produced a barely-visible sliver instead of a real diagonal (confirmed
+ * against the reference screenshot). Use an equal-length cut on both axes
+ * instead — that reads as a true ~45° cut regardless of the element's
+ * aspect ratio, which is what the design actually shows.
+ */
+:root {
+  --clip-cut-size: 1.25rem;
+}
+
+@utility clip-mask {
+  clip-path: polygon(
+    var(--clip-cut-size) 0,
+    100% 0,
+    100% calc(100% - var(--clip-cut-size)),
+    calc(100% - var(--clip-cut-size)) 100%,
+    0 100%,
+    0 var(--clip-cut-size)
+  );
+}
+
 html {
   /* Lenis drives smooth scrolling; native smooth-scroll would fight it */
   scroll-behavior: auto;

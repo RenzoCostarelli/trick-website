@@ -57,6 +57,14 @@ avoids inconsistent muted tones scattered across components.
 Transparency is fine for non-text uses (overlays, backgrounds, borders)
 where it doesn't affect text legibility.
 
+The one text exception is `text-transparent` paired with `bg-clip-text` for
+gradient-fill headings (e.g. the "make them" hero text — see
+[Hero.tsx](../../../src/components/Hero/Hero.tsx)). That's not a muted/faded
+color — the rendered text is fully opaque, just filled with a gradient
+instead of a flat color — so it isn't what the no-transparent-text rule is
+guarding against. Opacity modifiers like `text-trick-white/70` are still
+never allowed.
+
 ## Typography is also tokenized
 
 Font families are declared in the same `@theme` block, even though we're
@@ -73,3 +81,33 @@ using generic system fonts for now:
 Use `font-trick-sans` / `font-trick-heading` / `font-trick-mono` in
 components — never a raw `font-sans` or an inline `font-family`. When the
 real brand typefaces are provided, only this block changes.
+
+## Cut corners: the site's recurring shape motif
+
+Almost every card, button and container in the design shares one corner
+mask: the top-left and bottom-right corners are cut on the diagonal, the
+top-right and bottom-left stay square. It's implemented once as `clip-mask`
+in [src/index.css](../../../src/index.css):
+
+```tsx
+<a className="clip-mask [--clip-cut-size:0.75rem] bg-trick-purple ...">
+  Contact Us
+</a>
+```
+
+- `--clip-cut-size` controls the cut on **both axes equally** (default
+  `1.25rem`, overridden per element with an arbitrary property) — that's
+  what makes it read as a true diagonal regardless of the element's aspect
+  ratio. **Do not copy a `clip-path: polygon(...)` straight out of browser
+  devtools/Figma and paste it in verbatim.** Those percentages are relative
+  to the specific box they were measured on; applied to a differently-shaped
+  element they distort into something that doesn't look like a cut at all.
+  This bit us once already — see the `clip-mask` comment in `index.css`.
+- Don't hand-roll a second clip-path for a "corner cut" element — reuse
+  `clip-mask` and tune `--clip-cut-size`. For the mirrored version (large
+  corners on top-right/bottom-left instead), flip it with a transform
+  (`scale-x-[-1]`) rather than writing a new polygon.
+- A large single soft corner (like the logo lockup) is a separate thing:
+  plain `border-radius` (e.g. `rounded-tl-[4rem]`), no clip-path involved.
+
+See [Button.tsx](../../../src/components/Button/Button.tsx) for it in use.
