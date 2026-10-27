@@ -1,4 +1,5 @@
 import { Hero } from '@/components/Hero'
+import { Services } from '@/components/Services'
 import { StatsBar } from '@/components/StatsBar'
 
 export function Home() {
@@ -6,6 +7,7 @@ export function Home() {
     <main>
       <Hero />
       <StatsBar />
+      <Services />
     </main>
   )
 }

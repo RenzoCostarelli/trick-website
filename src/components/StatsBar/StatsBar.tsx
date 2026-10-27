@@ -37,7 +37,7 @@ export function StatsBar() {
   return (
     <section
       ref={sectionRef}
-      className="bg-gradient-to-r from-trick-violet to-trick-purple"
+      className="bg-linear-to-r from-trick-violet to-trick-purple"
     >
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-10 md:grid-cols-4 md:px-12">
         {STATS.map((stat) => (

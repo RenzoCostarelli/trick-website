@@ -30,7 +30,7 @@ export function Hero() {
       className="relative flex min-h-screen items-end overflow-hidden bg-trick-dark pb-24"
     >
       {/* Placeholder hero background — swap for the real photo/video */}
-      <div className="absolute inset-0 bg-gradient-to-b from-trick-dark via-trick-dark to-trick-violet/30" />
+      <div className="absolute inset-0 bg-linear-to-b from-trick-dark via-trick-dark to-trick-violet/30" />
 
       <Header />
 
@@ -49,7 +49,7 @@ export function Hero() {
         >
           Now we
           <br />
-          <span className="bg-gradient-to-r from-trick-blue to-trick-purple bg-clip-text text-transparent">
+          <span className="bg-linear-to-r from-trick-blue to-trick-purple bg-clip-text text-transparent">
             make them
           </span>
         </h1>

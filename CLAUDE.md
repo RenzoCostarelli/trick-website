@@ -1,8 +1,10 @@
 # Trick Studios
 
-Marketing site for Trick Studios, a video game co-development studio. This
-is a from-scratch rebuild of their current landing page using the design in
-`site.pdf` as the target (the current live site is referenced as `old.png`).
+Marketing site for Trick Studios, a video game co-development studio. Built
+and treated as a brand-new site from scratch — not a migration. `site.pdf`
+is the sole design spec to build toward. `old.png` (their current live site)
+was only shared early on for context on what changed between the two designs;
+it is not a reference to preserve, match, or migrate from.
 
 ## Stack
 
