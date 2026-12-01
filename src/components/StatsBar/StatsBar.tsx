@@ -2,13 +2,7 @@ import { useRef } from 'react'
 
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect'
 import { gsap, ScrollTrigger } from '@/lib/gsap'
-
-const STATS = [
-  { value: '300+', label: 'Professionals' },
-  { value: '2010', label: 'Founded' },
-  { value: '3', label: 'AR + US Offices' },
-  { value: '0000', label: 'Lorem Ipsum' },
-]
+import { STATS } from '@/lib/stats'
 
 export function StatsBar() {
   const sectionRef = useRef<HTMLElement>(null)
@@ -34,23 +28,29 @@ export function StatsBar() {
     return () => ctx.revert()
   }, [])
 
+  // Sits inside the Hero, on top of its purple backdrop — no background of
+  // its own. Height comes from the Hero's --stats-h so the backdrop math
+  // there stays in sync.
   return (
     <section
       ref={sectionRef}
-      className="bg-linear-to-r from-trick-violet to-trick-purple"
+      aria-label="Studio stats"
+      className="relative grid h-(--stats-h) grid-cols-2 md:grid-cols-4"
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 px-6 py-10 md:grid-cols-4 md:px-12">
-        {STATS.map((stat) => (
-          <div key={stat.label} data-stat className="text-center md:text-left">
-            <p className="font-trick-heading text-3xl font-bold text-trick-white md:text-4xl">
-              {stat.value}
-            </p>
-            <p className="mt-1 font-trick-sans text-xs font-medium tracking-wider text-trick-white uppercase">
-              {stat.label}
-            </p>
-          </div>
-        ))}
-      </div>
+      {STATS.map((stat) => (
+        <div
+          key={stat.label}
+          data-stat
+          className="flex flex-col items-center justify-center text-center md:my-3 md:border-l-2 md:border-trick-white/30 md:first:border-l-0"
+        >
+          <p className="font-trick-heading text-[clamp(2rem,3.5vw,3.125rem)] leading-none font-black text-trick-white">
+            {stat.value}
+          </p>
+          <p className="mt-1 font-trick-sans text-[clamp(0.875rem,1.6vw,1.5rem)] leading-tight font-bold text-trick-white uppercase">
+            {stat.label}
+          </p>
+        </div>
+      ))}
     </section>
   )
 }

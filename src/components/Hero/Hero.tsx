@@ -1,62 +1,157 @@
-import { useRef } from 'react'
+import { type MouseEvent, useMemo, useRef } from "react";
 
-import { Button } from '@/components/Button'
-import { Header } from '@/components/Header'
-import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect'
-import { gsap } from '@/lib/gsap'
+import { AchievementToasts } from "@/components/AchievementToasts";
+import { Button } from "@/components/Button";
+import { HeroCube, type PointerState } from "@/components/HeroCube";
+import { StatsBar } from "@/components/StatsBar";
+import { VideoCanvas } from "@/components/VideoCanvas";
+import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
+
+const HERO_VIDEO =
+  "https://res.cloudinary.com/dkgnaegp9/video/upload/q_auto/v1796167195/header-03_uvmk7l.mp4";
 
 export function Hero() {
-  const sectionRef = useRef<HTMLElement>(null)
+  const sectionRef = useRef<HTMLElement>(null);
+  const reducedMotion = useMemo(() => prefersReducedMotion(), []);
+  const pointer = useRef<PointerState>({ x: 0, y: 0 });
+
+  const handlePointerMove = (event: MouseEvent<HTMLElement>) => {
+    const bounds = sectionRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    pointer.current = {
+      x: ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
+      y: -(((event.clientY - bounds.top) / bounds.height) * 2 - 1),
+    };
+  };
 
   useIsomorphicLayoutEffect(() => {
     const ctx = gsap.context(() => {
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from('[data-hero-eyebrow]', { opacity: 0, y: 24, duration: 0.6 })
-        .from(
-          '[data-hero-heading]',
-          { opacity: 0, y: 32, duration: 0.8 },
-          '-=0.3',
-        )
-        .from('[data-hero-cta]', { opacity: 0, y: 16, duration: 0.6 }, '-=0.4')
-    }, sectionRef)
+      if (prefersReducedMotion()) {
+        gsap.set(
+          [
+            "[data-hero-eyebrow]",
+            "[data-hero-word]",
+            "[data-hero-copy]",
+            "[data-hero-cta]",
+            "[data-hero-scroll-cue]",
+          ],
+          { opacity: 1, y: 0, yPercent: 0 },
+        );
+        return;
+      }
 
-    return () => ctx.revert()
-  }, [])
+      gsap
+        .timeline({ defaults: { ease: "power4.out" } })
+        .from("[data-hero-eyebrow]", { opacity: 0, y: 16, duration: 0.6 })
+        .from(
+          "[data-hero-word]",
+          { yPercent: 110, duration: 1, stagger: 0.06 },
+          "-=0.3",
+        )
+        .from("[data-hero-copy]", { opacity: 0, y: 16, duration: 0.6 }, "-=0.5")
+        .from("[data-hero-cta]", { opacity: 0, y: 16, duration: 0.6 }, "-=0.4")
+        .from("[data-hero-scroll-cue]", { opacity: 0, duration: 0.8 }, "-=0.3");
+
+      gsap.to("[data-hero-scroll-dot]", {
+        y: 14,
+        repeat: -1,
+        yoyo: true,
+        duration: 1.1,
+        ease: "power1.inOut",
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
     <section
       ref={sectionRef}
-      className="relative flex min-h-screen items-end overflow-hidden bg-trick-dark pb-24"
+      onMouseMove={handlePointerMove}
+      className="relative overflow-hidden bg-mesh-trick p-(--hero-inset) [--stats-h:14rem] md:[--stats-h:9.8125rem]"
     >
-      {/* Placeholder hero background — swap for the real photo/video */}
-      <div className="absolute inset-0 bg-linear-to-b from-trick-dark via-trick-dark to-trick-violet/30" />
-
-      <Header />
-
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-6 md:px-12">
-        <p
-          data-hero-eyebrow
-          className="font-trick-sans text-sm font-medium tracking-[0.2em] text-trick-gray uppercase"
-        >
-          We grew up
-          <br />
-          playing videogames
-        </p>
-        <h1
-          data-hero-heading
-          className="mt-4 font-trick-heading text-6xl leading-[0.95] font-bold text-trick-white md:text-8xl"
-        >
-          Now we
-          <br />
-          <span className="bg-linear-to-r from-trick-blue to-trick-purple bg-clip-text text-transparent">
-            make them
-          </span>
-        </h1>
-        <div data-hero-cta className="mt-10">
-          <Button href="#get-started">Get Started</Button>
+      <div className="relative">
+        {/*
+          Purple backdrop shared with the stats strip. It starts where the
+          panel's bottom-right diagonal cut begins (clip-rounded-mask cuts the
+          bottom 12.07% of the panel), so the cut reveals purple instead of
+          the page: 12.07% of the panel = 12.07% of (wrapper - stats height).
+        */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[calc(12.07%+0.8793*var(--stats-h))] rounded-b-[1.0625rem] bg-linear-to-r from-trick-primary-300 via-trick-primary-600 to-trick-accent-500"
+        />
+        <div className="relative">
+          <div className="clip-rounded-mask [--clip-cut-size:4rem] isolate relative flex h-[calc(100svh-2*var(--hero-inset))] w-full items-end bg-trick-black py-12">
+            <VideoCanvas
+              src={HERO_VIDEO}
+              paused={reducedMotion}
+              voxels={!reducedMotion}
+            />
+            {/* Darkens the left side so the headline stays legible over the footage */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-linear-to-r from-trick-black/60 via-trick-black/20 to-transparent"
+            />
+            {/* <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 z-5 hidden w-1/2 lg:block lg:w-2/5"
+            >
+              <HeroCube pointer={pointer} />
+            </div> */}
+            <div className="relative z-10 mx-auto w-full px-6 md:px-20">
+              <p
+                data-hero-eyebrow
+                className="text-overline font-trick-sans italic leading-none font-black tracking-[0.15em]  uppercase"
+              >
+                We grew up
+                <br />
+                playing videogames
+              </p>
+              <h1 className="text-display font-trick-heading uppercase leading-[0.92] font-bold tracking-[-0.03em] text-trick-white">
+                <span className="block overflow-hidden pb-1">
+                  <span className="flex gap-x-5">
+                    <span data-hero-word className="inline-block">
+                      Now
+                    </span>
+                    <span data-hero-word className="inline-block">
+                      we
+                    </span>
+                  </span>
+                </span>
+                <span className="block overflow-hidden pb-1">
+                  <span className="flex gap-x-5 font-trick-heading font-black italic bg-linear-to-tr from-trick-secondary-300 to-trick-primary-500 to-60% bg-clip-text text-transparent">
+                    <span data-hero-word className="inline-block">
+                      make
+                    </span>
+                    <span data-hero-word className="inline-block">
+                      them
+                    </span>
+                  </span>
+                </span>
+              </h1>
+              <p
+                data-hero-copy
+                className="mt-6 max-w-203 font-trick-sans text-[clamp(1.125rem,1vw+0.5rem,1.875rem)] leading-[1.13] font-semibold text-balance text-trick-white"
+              >
+                Your trusted external development partner for full-service game
+                development, co-development and live services.
+              </p>
+              <div data-hero-cta className="mt-10">
+                <Button href="#get-started">Get Started</Button>
+              </div>
+            </div>
+          </div>
+          {/* Inset clears the panel's diagonal bottom-right cut */}
+          <div className="absolute right-20 bottom-16 z-10 hidden lg:block">
+            <AchievementToasts />
+          </div>
         </div>
+        <StatsBar />
       </div>
+      {/* Film-grain texture over the mesh gradient for depth */}
+      {/* <div className="bg-noise pointer-events-none absolute inset-0 opacity-[0.05] mix-blend-overlay" /> */}
     </section>
-  )
+  );
 }

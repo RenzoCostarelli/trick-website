@@ -58,19 +58,22 @@ export function Services() {
     <section
       id="services"
       ref={sectionRef}
-      className="bg-linear-to-br from-trick-violet to-trick-purple px-6 py-24 md:px-12"
+      className="scroll-mt-24 bg-trick-white px-6 py-24 md:px-12"
     >
       <div className="mx-auto max-w-7xl">
         <div data-services-intro>
-          <p className="font-trick-sans text-sm font-semibold tracking-widest text-trick-white uppercase">
-            01 | Services
+          <p className="font-trick-sans text-sm font-semibold tracking-widest text-trick-black">
+            Services
           </p>
-          <h2 className="mt-4 max-w-2xl font-trick-heading text-4xl font-bold text-trick-white md:text-5xl">
-            Full <span className="text-trick-blue">Service</span>
-            <br />
-            Game Development
+          <h2 className="mt-4 font-trick-heading text-[clamp(2.75rem,6vw,5.625rem)] leading-[0.95] uppercase">
+            <span className="block bg-linear-to-r from-trick-secondary-300 to-trick-primary-300 bg-clip-text font-black text-transparent">
+              Full Service
+            </span>
+            <span className="block font-semibold text-trick-black">
+              Game Development
+            </span>
           </h2>
-          <p className="mt-6 max-w-xl font-trick-sans text-trick-white">
+          <p className="mt-6 max-w-xl font-trick-sans text-trick-black">
             We offer full-service game development, covering every stage from
             concept to post-release support. Our expertise spans all key
             areas, including art, animation, development, game design,
@@ -79,7 +82,7 @@ export function Services() {
           </p>
         </div>
 
-        <div className="mt-16 flex flex-col gap-6 md:flex-row">
+        <div className="mt-14 flex flex-col gap-6 md:flex-row">
           {SERVICES.map((service, index) => (
             <ServiceCard
               key={service.title}

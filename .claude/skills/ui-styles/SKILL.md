@@ -21,30 +21,35 @@ installing anything** — don't add the dependency unilaterally.
 ## Brand colors are declared tokens, never raw hex in components
 
 Every brand color lives in the `@theme` block in [src/index.css](../../../src/index.css)
-as `--color-trick-*`, which Tailwind v4 turns automatically into utilities:
+as `--color-trick-*`, which Tailwind v4 turns automatically into utilities.
+Brand colors (from the Figma "Brand Identity Guidelines" file) are three
+ramps — `primary` (violet), `secondary` (cyan), `accent` (magenta) — each
+with shades `50`-`900`; neutrals (`black`/`white`/`dark`/`gray`/text tiers)
+are separate, ungraded tokens:
 
 ```css
 @theme {
-  --color-trick-purple: #8b2fe0;
-  --color-trick-blue: #3bc9f0;
-  --color-trick-black: #0a0a0f;
-  --color-trick-white: #ffffff;
+  --color-trick-primary-500: #9516e1;
+  --color-trick-secondary-300: #02d0d9;
+  --color-trick-accent-400: #ca0acf;
+  --color-trick-black: oklch(0.08 0.02 280);
+  --color-trick-white: oklch(0.99 0.003 280);
   /* ... */
 }
 ```
 
 ```tsx
 // use the generated utilities
-<div className="bg-trick-blue text-trick-white" />
+<div className="bg-trick-primary-500 text-trick-white" />
 ```
 
-Never write `bg-[#3bc9f0]` or a raw hex/rgb value inside a component. If a
-new brand color is needed, add it to the `@theme` block first, then consume
-it as a utility. This keeps a full rebrand to a single file edit.
+Never write `bg-[#9516e1]` or a raw hex/rgb value inside a component. If a
+new shade is needed, add it to the `@theme` block first, then consume it as
+a utility. This keeps a full rebrand to a single file edit.
 
-The current hex values are placeholders pulled from the reference designs
-(`site.pdf` / `old.png`) — expect them to be swapped for the real brand kit
-later without any component code changing.
+The three brand ramps are the real values from the Figma brand kit, not
+placeholders — don't re-tune them. The neutrals are still perceptually-tuned
+oklch placeholders until the brand kit defines grays explicitly.
 
 ## No transparent colors for text
 

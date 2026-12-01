@@ -1,3 +1,5 @@
+import { PlusIcon } from '@/components/PlusIcon'
+
 interface ServiceCardProps {
   title: string
   description: string
@@ -6,6 +8,13 @@ interface ServiceCardProps {
   onToggle: () => void
 }
 
+/*
+ * Same structure as the Figma case-study card (see CaseStudyCard): an
+ * image area on top and the brand purple gradient band along the bottom
+ * with Neris Black/SemiBold/Light white text and the boxed plus icon, all
+ * under the cut-corner mask. The active card widens and reveals its
+ * disciplines in the band.
+ */
 export function ServiceCard({
   title,
   description,
@@ -17,40 +26,38 @@ export function ServiceCard({
     <button
       type="button"
       data-service-card
+      aria-expanded={isActive}
       onClick={onToggle}
-      className={`flex min-h-64 flex-col justify-between rounded-3xl p-8 text-left transition-all duration-500 ease-out ${
-        isActive
-          ? 'flex-[1.8] bg-trick-dark'
-          : 'flex-1 bg-trick-white hover:bg-trick-white/90'
+      className={`clip-mask group flex h-96 flex-col text-left transition-[flex-grow] duration-500 ease-premium [--clip-cut-size:1.625rem] [--clip-radius:0.25rem] [--clip-round:0.5rem] md:h-112 ${
+        isActive ? 'md:flex-[1.8]' : 'md:flex-1'
       }`}
     >
-      <div>
-        <h3
-          className={`font-trick-heading text-2xl font-bold ${isActive ? 'text-trick-white' : 'text-trick-black'}`}
-        >
-          {title}
-        </h3>
-        {isActive ? (
-          <ul className="mt-6 space-y-2 font-trick-sans text-sm text-trick-white">
-            {disciplines.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-4 font-trick-sans text-sm text-trick-gray">
-            {description}
-          </p>
-        )}
+      {/* Image placeholder until service artwork is provided */}
+      <div aria-hidden="true" className="w-full flex-1 bg-trick-gray" />
+
+      <div className="flex min-h-21.5 shrink-0 items-center justify-between gap-4 bg-linear-to-r from-trick-primary-600 via-trick-primary-700 to-trick-primary-300 py-4 pr-8 pl-7.5 font-trick-heading text-trick-white">
+        <div>
+          <h3 className="text-xl leading-tight font-black uppercase md:text-2xl">
+            {title}
+          </h3>
+          <p className="text-sm leading-snug font-semibold">{description}</p>
+          {isActive && (
+            <ul className="flex flex-wrap gap-x-2 text-sm leading-snug font-light">
+              {disciplines.map((item, index) => (
+                <li key={item} className="flex gap-x-2">
+                  {index > 0 && <span aria-hidden="true">·</span>}
+                  {item}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <PlusIcon
+          className={`text-trick-white transition-transform duration-500 ease-premium ${
+            isActive ? 'rotate-45' : 'group-hover:rotate-90'
+          }`}
+        />
       </div>
-      <span
-        className={`mt-8 flex h-10 w-10 items-center justify-center rounded-full border font-trick-sans text-lg ${
-          isActive
-            ? 'border-trick-white text-trick-white'
-            : 'border-trick-black text-trick-black'
-        }`}
-      >
-        {isActive ? '−' : '+'}
-      </span>
     </button>
   )
 }

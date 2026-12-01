@@ -1,25 +1,152 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /*
- * Brand tokens for Trick Studios.
- * Colors and fonts are placeholders until the final brand kit is provided —
- * update the values here and every `bg-trick-*` / `font-trick-*` usage
- * across the app updates with it. Never hardcode hex values or font
- * stacks in components.
+ * Neris (titles) self-hosted from the Figma brand kit — Nunito (paragraphs)
+ * loads from Google Fonts via the <link> in index.html instead, since no
+ * license files were needed for it.
+ *
+ * Only Thin/Light/SemiBold/Black (+ their italics, plus a stray Bold
+ * italic with no non-italic Bold counterpart) were provided — no Regular
+ * or Bold weight. That's fine as-is: the CSS font-matching algorithm
+ * resolves a requested 700 (`font-bold`) to the nearest heavier face, i.e.
+ * Black (900), for any text using `font-trick-heading` — every current
+ * heading usage is `font-bold` or `font-semibold`, both covered.
+ */
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-Thin.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-ThinItalic.woff2") format("woff2");
+  font-weight: 100;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-Light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-LightItalic.woff2") format("woff2");
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-SemiBoldItalic.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-BoldItalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Neris";
+  src: url("/fonts/Neris-BlackItalic.woff2") format("woff2");
+  font-weight: 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+/*
+ * Brand tokens for Trick Studios, from the Figma brand kit
+ * ("Brand Identity Guidelines" file, Color Palette + Typography frames).
+ * Never hardcode hex values or font stacks in components — add/change a
+ * token here instead.
+ *
+ * Colors are the three brand ramps (primary/secondary/accent, 50-900) at
+ * their exact brand-kit hex values — these are approved brand colors, not
+ * ours to re-tune, so no oklch conversion here. Neutrals (black/white/gray)
+ * aren't part of the brand kit yet, so they stay as the perceptually-tuned
+ * oklch placeholders (near-black instead of pure #000, a tinted off-white
+ * instead of pure #fff, plus two muted/subtle text tiers) until provided.
  */
 @theme {
-  --color-trick-purple: #8b2fe0;
-  --color-trick-violet: #6c2bd9;
-  --color-trick-blue: #3bc9f0;
-  --color-trick-pink: #e04fd1;
-  --color-trick-black: #0a0a0f;
-  --color-trick-dark: #16121f;
-  --color-trick-white: #ffffff;
-  --color-trick-gray: #9a96a3;
+  /* Primary (violet) — key shade 500, #9516e1 */
+  --color-trick-primary-50: #f3e5fb;
+  --color-trick-primary-100: #e0bef6;
+  --color-trick-primary-200: #cd93f1;
+  --color-trick-primary-300: #b766ec;
+  --color-trick-primary-400: #a741e7;
+  --color-trick-primary-500: #9516e1;
+  --color-trick-primary-600: #8418db;
+  --color-trick-primary-700: #6a18d3;
+  --color-trick-primary-800: #5017cd;
+  --color-trick-primary-900: #0015c5;
 
-  --font-trick-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-trick-heading: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-trick-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  /* Secondary (cyan) — key shade 300, #02d0d9 */
+  --color-trick-secondary-50: #ddf7f8;
+  --color-trick-secondary-100: #aaeaed;
+  --color-trick-secondary-200: #6edde3;
+  --color-trick-secondary-300: #02d0d9;
+  --color-trick-secondary-400: #00c4d2;
+  --color-trick-secondary-500: #00b9cd;
+  --color-trick-secondary-600: #00a9ba;
+  --color-trick-secondary-700: #0095a0;
+  --color-trick-secondary-800: #008088;
+  --color-trick-secondary-900: #005d5d;
+
+  /* Accent (magenta) — key shade 400, #ca0acf */
+  --color-trick-accent-50: #f8e3f8;
+  --color-trick-accent-100: #edb9ed;
+  --color-trick-accent-200: #e189e3;
+  --color-trick-accent-300: #d352d8;
+  --color-trick-accent-400: #ca0acf;
+  --color-trick-accent-500: #bd00c6;
+  --color-trick-accent-600: #ac00c2;
+  --color-trick-accent-700: #9700bc;
+  --color-trick-accent-800: #8300b8;
+  --color-trick-accent-900: #5c00ad;
+
+  --color-trick-black: oklch(0.08 0.02 280);
+  --color-trick-dark: oklch(0.17 0.03 290);
+  --color-trick-white: oklch(0.99 0.003 280);
+  --color-trick-gray: oklch(0.68 0.02 290);
+  --color-trick-text-muted: oklch(0.75 0.02 280);
+  --color-trick-text-subtle: oklch(0.52 0.02 280);
+
+  --font-trick-sans: "Nunito", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-trick-heading: "Neris", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-trick-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* Fluid type scale (clamp-based, awwwards skill references/typography.md) */
+  --text-display: clamp(3rem, 5vw + 1rem, 9rem);
+  --text-h1: clamp(2.5rem, 4vw + 1rem, 4.5rem);
+  --text-h2: clamp(1.75rem, 2.5vw + 0.5rem, 3rem);
+  --text-overline: clamp(1.85rem, 1vw + 0.5rem, 2.8125rem);
+
+  /* Shared easing curves for CSS transitions (GSAP uses its own named eases) */
+  --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-dramatic: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /*
@@ -32,25 +159,174 @@
  * against the reference screenshot). Use an equal-length cut on both axes
  * instead — that reads as a true ~45° cut regardless of the element's
  * aspect ratio, which is what the design actually shows.
+ *
+ * Like the hero panel, the joints where the diagonal meets each edge are
+ * rounded (--clip-round, the tangent length on each side of the joint) and
+ * the two square corners get a small radius (--clip-radius). That needs
+ * CSS shape(); browsers without it drop that declaration and keep the
+ * sharp polygon above it.
  */
 :root {
+  /* Gap between the viewport and the hero panel; the header aligns to it */
+  --hero-inset: 3rem;
   --clip-cut-size: 1.25rem;
+  --clip-round: 0.25rem;
+  --clip-radius: 0.125rem;
 }
 
 @utility clip-mask {
+  --cm-cut: var(--clip-cut-size);
+  --cm-round: var(--clip-round);
+  --cm-k: calc(var(--clip-round) * 0.7071);
+  --cm-radius: var(--clip-radius);
   clip-path: polygon(
-    var(--clip-cut-size) 0,
+    var(--cm-cut) 0,
     100% 0,
-    100% calc(100% - var(--clip-cut-size)),
-    calc(100% - var(--clip-cut-size)) 100%,
+    100% calc(100% - var(--cm-cut)),
+    calc(100% - var(--cm-cut)) 100%,
     0 100%,
-    0 var(--clip-cut-size)
+    0 var(--cm-cut)
+  );
+  clip-path: shape(
+    from 0 calc(var(--cm-cut) + var(--cm-round)),
+    curve to var(--cm-k) calc(var(--cm-cut) - var(--cm-k)) with 0 var(--cm-cut),
+    line to calc(var(--cm-cut) - var(--cm-k)) var(--cm-k),
+    curve to calc(var(--cm-cut) + var(--cm-round)) 0 with var(--cm-cut) 0,
+    line to calc(100% - var(--cm-radius)) 0,
+    curve to 100% var(--cm-radius) with 100% 0,
+    line to 100% calc(100% - var(--cm-cut) - var(--cm-round)),
+    curve to calc(100% - var(--cm-k)) calc(100% - var(--cm-cut) + var(--cm-k))
+      with 100% calc(100% - var(--cm-cut)),
+    line to calc(100% - var(--cm-cut) + var(--cm-k)) calc(100% - var(--cm-k)),
+    curve to calc(100% - var(--cm-cut) - var(--cm-round)) 100% with
+      calc(100% - var(--cm-cut)) 100%,
+    line to var(--cm-radius) 100%,
+    curve to 0 calc(100% - var(--cm-radius)) with 0 100%,
+    close
   );
 }
 
 /* Pointy-left/right hexagon used for the About Us partner/game grid. */
 @utility clip-hex {
   clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+/*
+ * Large panel mask: same top-left/bottom-right cut-corner idea as
+ * clip-mask, but with continuously-curved (not straight) corners and a
+ * notch tab on the bottom edge, measured off the real hero panel. This is
+ * a fixed shape (not parametrized by --clip-cut-size) — only use it on an
+ * element close to the aspect ratio it was measured on (a large, roughly
+ * landscape panel). clip-mask stays the one used on small elements
+ * (buttons, cards) where that ratio doesn't hold.
+ */
+@utility clip-rounded-mask {
+  clip-path: polygon(
+    0.711% 100%,
+    0.711% 100%,
+    0.596% 99.981%,
+    0.487% 99.928%,
+    0.385% 99.842%,
+    0.292% 99.727%,
+    0.209% 99.586%,
+    0.138% 99.422%,
+    0.08% 99.237%,
+    0.036% 99.035%,
+    0.009% 98.819%,
+    0 98.592%,
+    0 12.099%,
+    0 12.099%,
+    0.011% 11.54%,
+    0.044% 10.988%,
+    0.099% 10.446%,
+    0.175% 9.916%,
+    0.271% 9.4%,
+    0.387% 8.9%,
+    0.522% 8.419%,
+    0.676% 7.96%,
+    0.849% 7.523%,
+    1.038% 7.113%,
+    3.592% 2.056%,
+    3.592% 2.056%,
+    3.799% 1.68%,
+    4.02% 1.339%,
+    4.252% 1.035%,
+    4.494% 0.767%,
+    4.747% 0.537%,
+    5.007% 0.347%,
+    5.275% 0.197%,
+    5.549% 0.088%,
+    5.827% 0.022%,
+    6.11% 0,
+    99.289% 0,
+    99.289% 0,
+    99.404% 0.019%,
+    99.513% 0.072%,
+    99.615% 0.158%,
+    99.708% 0.273%,
+    99.791% 0.414%,
+    99.862% 0.578%,
+    99.92% 0.763%,
+    99.964% 0.965%,
+    99.991% 1.181%,
+    100% 1.408%,
+    100% 87.93%,
+    100% 87.93%,
+    99.989% 88.489%,
+    99.956% 89.04%,
+    99.901% 89.582%,
+    99.825% 90.113%,
+    99.729% 90.629%,
+    99.613% 91.128%,
+    99.478% 91.609%,
+    99.324% 92.068%,
+    99.151% 92.505%,
+    98.962% 92.915%,
+    96.422% 97.944%,
+    96.422% 97.944%,
+    96.215% 98.323%,
+    95.995% 98.666%,
+    95.763% 98.972%,
+    95.52% 99.239%,
+    95.268% 99.468%,
+    95.007% 99.657%,
+    94.739% 99.806%,
+    94.466% 99.913%,
+    94.187% 99.978%,
+    93.905% 100%,
+    0.711% 100%
+  );
+}
+
+/*
+ * Brand mesh background: soft radial blobs in the three brand hues over
+ * near-black, replacing flat linear gradients on full-bleed dark sections
+ * for more depth (awwwards skill, "Gradient Universe" archetype).
+ */
+@utility bg-mesh-trick {
+  background:
+    radial-gradient(
+      ellipse 60% 50% at 15% 15%,
+      oklch(0.56 0.25 302 / 0.35),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 55% 60% at 90% 10%,
+      oklch(0.78 0.14 223 / 0.22),
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 75% 65% at 50% 100%,
+      oklch(0.47 0.23 294 / 0.45),
+      transparent 60%
+    ),
+    var(--color-trick-black);
+}
+
+/* Subtle film-grain texture — pure CSS, no image asset. Layer at low opacity. */
+@utility bg-noise {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
 }
 
 html {
@@ -60,4 +336,14 @@ html {
 
 body {
   @apply bg-trick-black text-trick-white font-trick-sans;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

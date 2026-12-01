@@ -33,7 +33,7 @@ export function Careers() {
     <section
       id="careers"
       ref={sectionRef}
-      className="bg-linear-to-b from-trick-purple to-trick-violet px-6 py-24 md:px-12"
+      className="scroll-mt-24 bg-linear-to-b from-trick-primary-500 to-trick-primary-700 px-6 py-24 md:px-12"
     >
       <div className="mx-auto max-w-7xl">
         <div
@@ -47,7 +47,7 @@ export function Careers() {
             <h2 className="mt-4 font-trick-heading text-4xl font-bold text-trick-white md:text-6xl">
               Job
               <br />
-              <span className="text-trick-blue">openings</span>
+              <span className="text-trick-secondary-300">openings</span>
             </h2>
           </div>
           <div className="max-w-md">

@@ -1,21 +1,27 @@
-import { About } from '@/components/About'
-import { Careers } from '@/components/Careers'
-import { Footer } from '@/components/Footer'
-import { Hero } from '@/components/Hero'
-import { LiveBanner } from '@/components/LiveBanner'
-import { Services } from '@/components/Services'
-import { StatsBar } from '@/components/StatsBar'
+import { About } from "@/components/About";
+import { Achievements } from "@/components/Achievements";
+import { Careers } from "@/components/Careers";
+import { CaseStudies } from "@/components/CaseStudies";
+import { ClientLogos } from "@/components/ClientLogos";
+import { Footer } from "@/components/Footer";
+import { Hero } from "@/components/Hero";
+import { LiveBanner } from "@/components/LiveBanner";
+import { Portfolio } from "@/components/Portfolio";
+import { Services } from "@/components/Services";
 
 export function Home() {
   return (
     <main>
       <Hero />
-      <StatsBar />
+      {/* <Achievements /> */}
+      <ClientLogos />
       <Services />
+      <CaseStudies />
       <LiveBanner />
       <About />
-      <Careers />
+      <Portfolio />
+      {/* <Careers /> */}
       <Footer />
     </main>
-  )
+  );
 }
