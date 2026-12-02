@@ -1,11 +1,7 @@
 import { useRef } from "react";
 
-import { HexTile } from "@/components/HexTile";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
-
-const ROW_1_COUNT = 5;
-const ROW_2_COUNT = 4;
 
 export function About() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -54,41 +50,6 @@ export function About() {
             experiences to life.
           </p>
         </div>
-
-        {/* <div className="mt-20 flex flex-col items-center gap-10 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <div className="flex gap-4">
-              {Array.from({ length: ROW_1_COUNT }).map((_, i) => (
-                <div key={i} data-hex-tile>
-                  <HexTile />
-                </div>
-              ))}
-            </div>
-            <div className="-mt-7 ml-20 flex gap-4">
-              {Array.from({ length: ROW_2_COUNT }).map((_, i) => (
-                <div key={i} data-hex-tile>
-                  <HexTile />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div
-            data-hex-tile
-            className="w-full max-w-sm rounded-3xl bg-trick-dark p-8"
-          >
-            <p className="font-trick-heading text-lg font-bold text-trick-white">
-              Scopely
-            </p>
-            <p className="mt-1 font-trick-sans text-sm text-trick-secondary-300">
-              Co-Development - LiveOps
-            </p>
-            <p className="mt-4 font-trick-sans text-sm text-trick-gray">
-              Our multidisciplinary teams support feature development,
-              LiveOps, UI/UX.
-            </p>
-          </div>
-        </div> */}
       </div>
     </section>
   );

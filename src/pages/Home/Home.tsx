@@ -1,6 +1,4 @@
 import { About } from "@/components/About";
-import { Achievements } from "@/components/Achievements";
-import { Careers } from "@/components/Careers";
 import { CaseStudies } from "@/components/CaseStudies";
 import { ClientLogos } from "@/components/ClientLogos";
 import { Footer } from "@/components/Footer";

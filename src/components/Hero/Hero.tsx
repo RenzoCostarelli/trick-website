@@ -2,7 +2,7 @@ import { type MouseEvent, useMemo, useRef } from "react";
 
 import { AchievementToasts } from "@/components/AchievementToasts";
 import { Button } from "@/components/Button";
-import { HeroCube, type PointerState } from "@/components/HeroCube";
+import { type PointerState } from "@/components/HeroCube";
 import { StatsBar } from "@/components/StatsBar";
 import { VideoCanvas } from "@/components/VideoCanvas";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
