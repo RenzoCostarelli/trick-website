@@ -6,7 +6,8 @@ import { HeroCube, type PointerState } from "@/components/HeroCube";
 import { StatsBar } from "@/components/StatsBar";
 import { VideoCanvas } from "@/components/VideoCanvas";
 import { useIsomorphicLayoutEffect } from "@/hooks/useIsomorphicLayoutEffect";
-import { gsap, prefersReducedMotion } from "@/lib/gsap";
+import { gsap, prefersReducedMotion, SplitText } from "@/lib/gsap";
+import { markHeroIntroDone } from "@/lib/heroIntro";
 
 const HERO_VIDEO =
   "https://res.cloudinary.com/dkgnaegp9/video/upload/q_auto/v1796167195/header-03_uvmk7l.mp4";
@@ -26,48 +27,76 @@ export function Hero() {
   };
 
   useIsomorphicLayoutEffect(() => {
+    if (prefersReducedMotion()) {
+      markHeroIntroDone();
+      return;
+    }
+
+    const root = sectionRef.current;
+    if (!root) return;
+    let cancelled = false;
+
     const ctx = gsap.context(() => {
-      if (prefersReducedMotion()) {
-        gsap.set(
-          [
-            "[data-hero-eyebrow]",
-            "[data-hero-word]",
-            "[data-hero-copy]",
-            "[data-hero-cta]",
-            "[data-hero-scroll-cue]",
-          ],
-          { opacity: 1, y: 0, yPercent: 0 },
+      // Hidden until the brand fonts load, so SplitText measures lines with
+      // Neris/Nunito instead of the fallback font
+      gsap.set("[data-hero-content]", { autoAlpha: 0 });
+    }, root);
+
+    void document.fonts.ready.then(() => {
+      if (cancelled) return;
+      ctx.add(() => {
+        const eyebrow = SplitText.create(
+          root.querySelector("[data-hero-eyebrow]"),
+          { type: "lines", mask: "lines" },
         );
-        return;
-      }
+        const copy = SplitText.create(root.querySelector("[data-hero-copy]"), {
+          type: "lines",
+          mask: "lines",
+        });
 
-      gsap
-        .timeline({ defaults: { ease: "power4.out" } })
-        .from("[data-hero-eyebrow]", { opacity: 0, y: 16, duration: 0.6 })
-        .from(
-          "[data-hero-word]",
-          { yPercent: 110, duration: 1, stagger: 0.06 },
-          "-=0.3",
-        )
-        .from("[data-hero-copy]", { opacity: 0, y: 16, duration: 0.6 }, "-=0.5")
-        .from("[data-hero-cta]", { opacity: 0, y: 16, duration: 0.6 }, "-=0.4")
-        .from("[data-hero-scroll-cue]", { opacity: 0, duration: 0.8 }, "-=0.3");
-
-      gsap.to("[data-hero-scroll-dot]", {
-        y: 14,
-        repeat: -1,
-        yoyo: true,
-        duration: 1.1,
-        ease: "power1.inOut",
+        gsap.set("[data-hero-content]", { autoAlpha: 1 });
+        gsap
+          .timeline({
+            defaults: { ease: "power4.out" },
+            // Restore the original markup so the text re-wraps on resize
+            onComplete: () => {
+              eyebrow.revert();
+              copy.revert();
+            },
+          })
+          .from(eyebrow.lines, { yPercent: 110, duration: 0.8, stagger: 0.08 })
+          .from(
+            "[data-hero-word]",
+            { yPercent: 110, duration: 1, stagger: 0.06 },
+            "-=0.5",
+          )
+          // The gradient line moves as one block: transforming children of a
+          // bg-clip-text element can make the text disappear in Chrome
+          .from("[data-hero-gradient]", { yPercent: 110, duration: 1 }, "-=0.8")
+          .from(
+            copy.lines,
+            { yPercent: 110, duration: 0.8, stagger: 0.08 },
+            "-=0.6",
+          )
+          .from(
+            "[data-hero-cta]",
+            { autoAlpha: 0, y: 16, duration: 0.6 },
+            "-=0.5",
+          )
+          .call(markHeroIntroDone);
       });
-    }, sectionRef);
+    });
 
-    return () => ctx.revert();
+    return () => {
+      cancelled = true;
+      ctx.revert();
+    };
   }, []);
 
   return (
     <section
       ref={sectionRef}
+      data-hero
       onMouseMove={handlePointerMove}
       className="relative overflow-hidden bg-mesh-trick p-(--hero-inset) [--stats-h:14rem] md:[--stats-h:9.8125rem]"
     >
@@ -100,7 +129,10 @@ export function Hero() {
             >
               <HeroCube pointer={pointer} />
             </div> */}
-            <div className="relative z-10 mx-auto w-full px-6 md:px-20">
+            <div
+              data-hero-content
+              className="relative z-10 mx-auto w-full px-6 md:px-20"
+            >
               <p
                 data-hero-eyebrow
                 className="text-overline font-trick-sans italic leading-none font-black tracking-[0.15em]  uppercase"
@@ -121,13 +153,12 @@ export function Hero() {
                   </span>
                 </span>
                 <span className="block overflow-hidden pb-1">
-                  <span className="flex gap-x-5 font-trick-heading font-black italic bg-linear-to-tr from-trick-secondary-300 to-trick-primary-500 to-60% bg-clip-text text-transparent">
-                    <span data-hero-word className="inline-block">
-                      make
-                    </span>
-                    <span data-hero-word className="inline-block">
-                      them
-                    </span>
+                  <span
+                    data-hero-gradient
+                    className="flex gap-x-5 font-trick-heading font-black italic bg-linear-to-tr from-trick-secondary-300 to-trick-primary-500 to-60% bg-clip-text text-transparent"
+                  >
+                    <span>make</span>
+                    <span>them</span>
                   </span>
                 </span>
               </h1>
