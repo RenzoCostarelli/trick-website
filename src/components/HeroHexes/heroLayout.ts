@@ -12,6 +12,30 @@ import { HexField, type HexLook } from "@/lib/hex";
  */
 export const FRAME = { width: 1863, height: 1043 };
 
+/**
+ * Portrait viewports (height >= width, same as CSS `orientation: portrait`)
+ * use their own composition on a phone-sized frame. HeroLockup switches
+ * with Tailwind's `portrait:` variant to match.
+ */
+export const MOBILE_FRAME = { width: 390, height: 844 };
+export const isPortrait = (width: number, height: number) => height >= width;
+
+/*
+ * On wide portrait screens (tablets) a plain cover-fit lets the width win
+ * and blows the phone frame up ~2x, cropping both hex clusters. The scale
+ * is capped at this much over the height-fit; the frame then ends up a bit
+ * narrower than the screen, and the hexes hanging off its edges fill the
+ * sides. Mirrored in HeroLockup's portrait `--fpx`.
+ */
+const PORTRAIT_MAX_OVERSCALE = 1.25;
+
+/** On-screen px per frame px (same math as HeroLockup's `--fpx`) */
+function frameScale(portrait: boolean, width: number, height: number) {
+  if (!portrait) return Math.max(width / FRAME.width, height / FRAME.height);
+  const fitHeight = height / MOBILE_FRAME.height;
+  return Math.max(fitHeight, Math.min(width / MOBILE_FRAME.width, fitHeight * PORTRAIT_MAX_OVERSCALE));
+}
+
 // Placeholder art until the real hero images exist: one layer each
 export const HERO_IMAGES = [
   "/images/portfolio/port-1.png",
@@ -64,6 +88,28 @@ export interface HeroHexSpec {
   blur?: number;
   fill?: [Token, number];
   border?: Border;
+  /**
+   * Where the hex sits in the next section's composition (FRAME px, as
+   * seen on screen, same depth). Hexes without one stay put: they're the
+   * shared background.
+   */
+  to?: Placement;
+  /** Portrait hero placement (MOBILE_FRAME px). Background hexes without one are spread automatically. */
+  mobile?: Placement;
+  /** Portrait placement in the next section's composition */
+  mobileTo?: Placement;
+}
+
+/**
+ * Where a hex sits in one composition. Border, shift and blur scale with
+ * `h` relative to the spec's own size unless `blur` is given (px).
+ */
+interface Placement {
+  x: number;
+  y: number;
+  h: number;
+  imageAlpha?: number;
+  blur?: number;
 }
 
 const frame = (
@@ -88,19 +134,37 @@ const ring = (alpha: number, width: number): Border => ({
 });
 
 /**
- * The spec measures the whole hex as seen; the shape (image area) is that
- * minus the frame. The frame's box is the shape's grown by its width and
- * moved by its shift, so the shape sits up-left of the visual center.
- * (FRAME px have y pointing down, hence the sign on y.)
+ * A placement measures the whole hex as seen; the shape (image area) is
+ * that minus the frame. The frame's box is the shape's grown by its width
+ * and moved by its shift, so the shape sits up-left of the visual center.
+ * The frame keeps its proportion to the hex at any size. (Frame px have y
+ * pointing down, hence the sign on y.)
  */
-function shapeOf(spec: HeroHexSpec) {
-  const width = spec.border?.width ?? 0;
-  const shift = spec.border?.shift ?? 0;
+function shapeOf(spec: HeroHexSpec, placement: Placement = spec) {
+  const ratio = placement.h / spec.h;
+  const width = (spec.border?.width ?? 0) * ratio;
+  const shift = (spec.border?.shift ?? 0) * ratio;
   return {
-    x: spec.x - Math.cos(FRAME_SHIFT_ANGLE) * shift,
-    y: spec.y + Math.sin(FRAME_SHIFT_ANGLE) * shift,
-    h: spec.h - 2 * width,
+    x: placement.x - Math.cos(FRAME_SHIFT_ANGLE) * shift,
+    y: placement.y + Math.sin(FRAME_SHIFT_ANGLE) * shift,
+    h: placement.h - 2 * width,
   };
+}
+
+function placementOf(spec: HeroHexSpec, composition: "hero" | "next", portrait: boolean): Placement {
+  if (portrait) {
+    if (composition === "next" && spec.mobileTo) return spec.mobileTo;
+    if (spec.mobile) return spec.mobile;
+    // Background: spread the desktop backdrop over the portrait frame,
+    // smaller so the soft shapes still overlap into a haze
+    return {
+      x: (spec.x / FRAME.width) * MOBILE_FRAME.width,
+      y: (spec.y / FRAME.height) * MOBILE_FRAME.height,
+      h: spec.h * 0.45,
+    };
+  }
+  if (composition === "next" && spec.to) return spec.to;
+  return spec;
 }
 
 export const HERO_HEXES: HeroHexSpec[] = [
@@ -171,6 +235,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     imageAlpha: 0.55,
     fill: ["night", 1],
     border: frame("primary-700", "primary-500", 0, 0.5, 4),
+    to: { x: 1353, y: 878, h: 135, imageAlpha: 1, blur: 0 },
+    mobile: { x: 240, y: 590, h: 60 },
+    mobileTo: { x: -15, y: 560, h: 60, imageAlpha: 1, blur: 0 },
   },
   {
     x: 918,
@@ -182,6 +249,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     imageAlpha: 0.6,
     fill: ["night", 1],
     border: frame("primary-700", "primary-500", 90, 0.55, 3),
+    to: { x: 1788, y: 748, h: 135, imageAlpha: 1, blur: 0 },
+    mobile: { x: 215, y: 264, h: 56 },
+    mobileTo: { x: 180, y: 945, h: 60, imageAlpha: 1, blur: 0 },
   },
   {
     x: 1050,
@@ -192,6 +262,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     imageAlpha: 0.8,
     fill: ["night", 1],
     border: frame("primary-600", "primary-400", -45, 0.7, 4),
+    to: { x: 1553, y: 735, h: 320, imageAlpha: 1 },
+    mobile: { x: 310, y: 870, h: 160 },
+    mobileTo: { x: 180, y: 785, h: 150, imageAlpha: 1 },
   },
   {
     x: 841,
@@ -202,6 +275,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     imageAlpha: 0.85,
     fill: ["night", 1],
     border: frame("secondary-700", "primary-600", 0, 0.75, 4),
+    to: { x: 1733, y: 958, h: 230, imageAlpha: 1 },
+    mobile: { x: -20, y: 590, h: 120 },
+    mobileTo: { x: 395, y: 600, h: 90, imageAlpha: 1 },
   },
   {
     x: 808,
@@ -212,6 +288,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     imageAlpha: 0.92,
     fill: ["night", 1],
     border: frame("primary-500", "accent-600", -45, 0.85, 4),
+    to: { x: 1150, y: 150, h: 290, imageAlpha: 1 },
+    mobile: { x: 300, y: 40, h: 130 },
+    mobileTo: { x: 70, y: 920, h: 110, imageAlpha: 1 },
   },
 
   // Artwork, front cluster
@@ -223,6 +302,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     image: 1,
     fill: ["night", 1],
     border: frame("primary-500", "secondary-300", -45, 1, 5.5),
+    to: { x: 1247, y: 705, h: 240 },
+    mobile: { x: 20, y: 255, h: 120 },
+    mobileTo: { x: 15, y: 800, h: 110 },
   },
   {
     x: 86,
@@ -232,6 +314,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     image: 2,
     fill: ["night", 1],
     border: frame("accent-300", "accent-600", -90, 1, 5.5),
+    to: { x: 1693, y: 378, h: 250 },
+    mobile: { x: 330, y: 690, h: 170 },
+    mobileTo: { x: 290, y: 940, h: 120 },
   },
   {
     x: 471,
@@ -241,6 +326,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     image: 4,
     fill: ["night", 1],
     border: frame("primary-500", "accent-300", -45, 1, 7),
+    to: { x: 1381, y: 425, h: 350 },
+    mobile: { x: 130, y: 115, h: 220 },
+    mobileTo: { x: 265, y: 625, h: 160 },
   },
   {
     x: 482,
@@ -250,6 +338,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     image: 5,
     fill: ["night", 1],
     border: frame("primary-400", "secondary-300", 0, 1, 7),
+    to: { x: 1478, y: 118, h: 270 },
+    mobile: { x: 120, y: 730, h: 230 },
+    mobileTo: { x: 345, y: 800, h: 140 },
   },
   {
     x: 240,
@@ -259,6 +350,9 @@ export const HERO_HEXES: HeroHexSpec[] = [
     image: 0,
     fill: ["night", 1],
     border: frame("accent-300", "accent-600", 0, 1, 7),
+    to: { x: 1033, y: 478, h: 330 },
+    mobile: { x: 335, y: 215, h: 200 },
+    mobileTo: { x: 95, y: 640, h: 150 },
   },
 ];
 
@@ -302,30 +396,47 @@ export function createHeroField(): HexField {
   return field;
 }
 
+/** A hex's layout pose plus the look values that change between compositions */
+export interface HexState {
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  imageAlpha: number;
+  softness: number;
+}
+
 /**
- * Writes every instance's `base` pose for the current viewport. The frame
- * is cover-fit (like background-size: cover) around the viewport center,
- * and deeper hexes are pushed out along the camera ray, so each one lands
- * exactly on its reference position and size.
+ * Every hex's state in one composition ("hero", or "next" = the following
+ * section's) for the current viewport, on the desktop or portrait frame.
+ * The frame is cover-fit (like background-size: cover; capped on wide
+ * portrait screens) around the viewport center, and deeper hexes are pushed
+ * out along the camera ray, so each one lands exactly on its reference
+ * position and size.
  */
-export function layoutHeroField(
-  field: HexField,
+export function heroStates(
+  composition: "hero" | "next",
   viewportWidth: number,
   viewportHeight: number,
-): void {
-  const cover = Math.max(
-    viewportWidth / FRAME.width,
-    viewportHeight / FRAME.height,
-  );
-  const unitsPerFramePx = (cover * STAGE_VIEW_HEIGHT) / viewportHeight;
+): HexState[] {
+  const portrait = isPortrait(viewportWidth, viewportHeight);
+  const frame = portrait ? MOBILE_FRAME : FRAME;
+  const scale = frameScale(portrait, viewportWidth, viewportHeight);
+  const unitsPerFramePx = (scale * STAGE_VIEW_HEIGHT) / viewportHeight;
 
-  HERO_HEXES.forEach((spec, i) => {
-    const shape = shapeOf(spec);
+  return HERO_HEXES.map((spec) => {
+    const placement = placementOf(spec, composition, portrait);
+    const shape = shapeOf(spec, placement);
+    // Blur keeps its proportion to the hex unless the placement sets it
+    const blur = placement.blur ?? ((spec.blur ?? 0) * placement.h) / spec.h;
     const k = (unitsPerFramePx * (STAGE_CAMERA_Z - spec.z)) / STAGE_CAMERA_Z;
-    const { base } = field.instances[i];
-    base.x = (shape.x - FRAME.width / 2) * k;
-    base.y = (FRAME.height / 2 - shape.y) * k;
-    base.z = spec.z;
-    base.scale = shape.h * k;
+    return {
+      x: (shape.x - frame.width / 2) * k,
+      y: (frame.height / 2 - shape.y) * k,
+      z: spec.z,
+      scale: shape.h * k,
+      imageAlpha: placement.imageAlpha ?? spec.imageAlpha ?? 1,
+      softness: blur / shape.h,
+    };
   });
 }

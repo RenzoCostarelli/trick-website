@@ -28,7 +28,7 @@ with shades `50`-`900`; neutrals (`black`/`white`/`dark`/`gray`/text tiers)
 are separate, ungraded tokens:
 
 ```css
-@theme {
+@theme static {
   --color-trick-primary-500: #9516e1;
   --color-trick-secondary-300: #02d0d9;
   --color-trick-accent-400: #ca0acf;
@@ -37,6 +37,17 @@ are separate, ungraded tokens:
   /* ... */
 }
 ```
+
+The block is `@theme static` so Tailwind emits **every** token as a CSS
+variable, not only the ones some class uses: the WebGL scenes read colors
+from these variables at runtime through `cssColor('--color-trick-…')`
+([src/lib/cssColor.ts](../../../src/lib/cssColor.ts)). Same rule there —
+3D colors come from tokens, never hex literals in a component or shader.
+
+A few non-ramp tokens were sampled off the new design's references:
+`trick-night` (the deep indigo page background of the new home) and
+`trick-sky` (the light cyan of the hero tagline). Reuse them before adding
+near-duplicates.
 
 ```tsx
 // use the generated utilities
@@ -72,20 +83,21 @@ never allowed.
 
 ## Typography is also tokenized
 
-Font families are declared in the same `@theme` block, even though we're
-using generic system fonts for now:
+Font families are declared in the same `@theme` block — Neris (self-hosted,
+titles) and Nunito (paragraphs):
 
 ```css
-@theme {
-  --font-trick-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-trick-heading: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --font-trick-mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+@theme static {
+  --font-trick-sans: "Nunito", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-trick-heading: "Neris", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-trick-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
 }
 ```
 
 Use `font-trick-sans` / `font-trick-heading` / `font-trick-mono` in
-components — never a raw `font-sans` or an inline `font-family`. When the
-real brand typefaces are provided, only this block changes.
+components — never a raw `font-sans` or an inline `font-family`. Neris only
+ships Thin/Light/SemiBold/Black (see the `@font-face` comment in
+`index.css`), so `font-bold` on a heading renders Black.
 
 ## Cut corners: the site's recurring shape motif
 
@@ -95,7 +107,7 @@ top-right and bottom-left stay square. It's implemented once as `clip-mask`
 in [src/index.css](../../../src/index.css):
 
 ```tsx
-<a className="clip-mask [--clip-cut-size:0.75rem] bg-trick-purple ...">
+<a className="clip-mask [--clip-cut-size:0.75rem] bg-trick-primary-500 ...">
   Contact Us
 </a>
 ```
@@ -114,5 +126,27 @@ in [src/index.css](../../../src/index.css):
   (`scale-x-[-1]`) rather than writing a new polygon.
 - A large single soft corner (like the logo lockup) is a separate thing:
   plain `border-radius` (e.g. `rounded-tl-[4rem]`), no clip-path involved.
+- `--clip-round` rounds the joints where the diagonal meets the edges and
+  `--clip-radius` the two square corners (needs CSS `shape()`; older
+  browsers fall back to the sharp polygon).
 
 See [Button.tsx](../../../src/components/Button/Button.tsx) for it in use.
+
+### Borders and offset shadows on a clipped shape
+
+A plain `border` on a `clip-mask` element gets cut off on the diagonals.
+Two ways to outline the shape instead:
+
+- **Transparent element** (e.g. the glass header panel): put an absolutely
+  positioned `clip-mask-outline` layer inside it and color it with a `bg-*`
+  class. It clips to a ring of `--clip-border-width` (default 1px) that
+  stays the same width on the diagonals.
+- **Opaque element** (e.g. the `raised` button): stack two `clip-mask`
+  layers — the border color full size, the face on top inset by the border
+  width (`inset-(--btn-border)`) with its cut reduced by
+  `border * 0.5858` (2 − √2) so the band is even on the diagonals.
+
+Anything that must stick out of the shape (an offset "hard shadow") can't
+live under a clip on the parent: give **each layer its own** `clip-mask`
+and leave the parent unclipped. See the `raised` variant in
+[Button.tsx](../../../src/components/Button/Button.tsx).

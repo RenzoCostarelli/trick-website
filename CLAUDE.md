@@ -79,6 +79,39 @@ src/
 - WebGL colors come from the `@theme` tokens at runtime (`lib/cssColor.ts`);
   that's why the theme block is `@theme static`.
 
+## The new home (`pages/Home`)
+
+- **Reference frame**: the hero is laid out on a 1863×1043 reference
+  frame, cover-fit to the viewport, shared by WebGL and DOM.
+  `HeroHexes/heroLayout.ts` places hexes in frame px; DOM overlays use the
+  same mapping via `--fpx: max(100vw/1863, 100lvh/1043)` (one frame px on
+  screen) so text and logo stay locked to the hexes at any size.
+- **Hero → next section**: each hex has a hero placement and a `to`
+  placement for the next section. Hexes ride with the hero while scrolling,
+  then a triggered (not scrubbed) timeline moves them into the next
+  section's composition. Background ghosts (no `to`) are a pinned backdrop.
+- **Logo**: `HeroLockup` is a fixed layer (iso + wordmark + tagline). On
+  scroll the iso + wordmark dock into the header's top-left and stay there,
+  which is why the home renders `<Header showLogo={false}
+  hideOnScroll={false} variant="outline" />`. It must be rendered after the
+  sections whose refs it reads (see the animations skill).
+- **Logo components**: `LogoMark` (iso) and `LogoWordmark` ("Trick studios")
+  are inline SVGs with `currentColor`, cropped tight, with per-letter
+  groups for animation; the brand name is never translated. `Logo` is the
+  v2 header logo (wide, padded viewBox) — prefer the new ones.
+- **Buttons**: `Button` has `filled` / `outline` (v2 sweep style) and
+  `raised` (white face, violet hairline, offset cyan shadow it slides onto
+  on hover) plus an optional `arrow`.
+- **Portrait / mobile**: portrait viewports (height >= width, Tailwind's
+  `portrait:` variant) switch to a 390×844 frame with its own placements
+  (`mobile` / `mobileTo` per hex; background hexes are spread
+  automatically). Its scale is capped at 1.25× the height-fit so tablets
+  don't blow the phone frame up — mirrored in HeroLockup's portrait `--fpx`.
+- **Page structure**: sections are components (`HomeHero`, `HomeAbout`,
+  the shared `ClientLogos` band between them); `pages/Home` only wires
+  what spans sections (WebGL stage, HeroLockup). DOM sections must be
+  positioned with `z-20` or more to paint above the fixed canvas (`z-10`).
+
 ## Sanity setup
 
 The Studio is wired up but not yet pointed at a real project. Before it's

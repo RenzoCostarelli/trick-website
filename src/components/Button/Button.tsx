@@ -1,22 +1,22 @@
-import type { AnchorHTMLAttributes, ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ReactNode } from "react";
 
 interface ButtonProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
-  children: ReactNode
-  variant?: 'filled' | 'outline' | 'raised'
+  children: ReactNode;
+  variant?: "filled" | "outline" | "raised";
   /** Trailing arrow after the label */
-  arrow?: boolean
+  arrow?: boolean;
 }
 
 const SWEEP_VARIANTS = {
   filled: {
-    base: 'bg-trick-primary-500 text-trick-white',
-    sweep: 'bg-trick-secondary-300',
+    base: "bg-trick-primary-500 text-trick-white",
+    sweep: "bg-trick-secondary-300",
   },
   outline: {
-    base: 'border border-trick-primary-500 text-trick-primary-500 group-hover:text-trick-white',
-    sweep: 'bg-trick-primary-500',
+    base: "border border-trick-primary-500 text-trick-primary-500 group-hover:text-trick-white",
+    sweep: "bg-trick-primary-500",
   },
-} as const
+} as const;
 
 function Arrow() {
   return (
@@ -32,7 +32,7 @@ function Arrow() {
     >
       <path d="M4 12h15M13 6l6 6-6 6" />
     </svg>
-  )
+  );
 }
 
 /*
@@ -47,9 +47,14 @@ function Arrow() {
  * is as thick on the diagonals as on the straight sides.
  */
 const JOIN_SHADOW =
-  'transition-transform duration-300 ease-premium group-hover:translate-x-(--btn-shift) group-hover:translate-y-(--btn-shift) group-focus-visible:translate-x-(--btn-shift) group-focus-visible:translate-y-(--btn-shift)'
+  "transition-transform duration-500 ease-premium group-hover:translate-x-(--btn-shift) group-hover:translate-y-(--btn-shift) group-focus-visible:translate-x-(--btn-shift) group-focus-visible:translate-y-(--btn-shift)";
 
-function RaisedButton({ children, arrow, className = '', ...props }: Omit<ButtonProps, 'variant'>) {
+function RaisedButton({
+  children,
+  arrow,
+  className = "",
+  ...props
+}: Omit<ButtonProps, "variant">) {
   return (
     <a
       className={`group relative isolate inline-flex h-12 items-center justify-center gap-2 px-6 font-trick-heading text-base font-semibold text-trick-primary-800 outline-none [--btn-border:2px] [--btn-cut:0.75rem] [--btn-radius:0.3125rem] [--btn-round:0.3125rem] [--btn-shift:0.375rem] md:h-14 md:px-8 md:text-lg ${className}`}
@@ -72,19 +77,25 @@ function RaisedButton({ children, arrow, className = '', ...props }: Omit<Button
         {arrow && <Arrow />}
       </span>
     </a>
-  )
+  );
 }
 
-export function Button({ children, variant = 'filled', arrow = false, className = '', ...props }: ButtonProps) {
-  if (variant === 'raised') {
+export function Button({
+  children,
+  variant = "filled",
+  arrow = false,
+  className = "",
+  ...props
+}: ButtonProps) {
+  if (variant === "raised") {
     return (
       <RaisedButton arrow={arrow} className={className} {...props}>
         {children}
       </RaisedButton>
-    )
+    );
   }
 
-  const { base, sweep } = SWEEP_VARIANTS[variant]
+  const { base, sweep } = SWEEP_VARIANTS[variant];
 
   return (
     <a
@@ -100,5 +111,5 @@ export function Button({ children, variant = 'filled', arrow = false, className 
         {arrow && <Arrow />}
       </span>
     </a>
-  )
+  );
 }

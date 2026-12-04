@@ -12,21 +12,26 @@ Plugins are registered once in [src/lib/gsap.ts](../../../src/lib/gsap.ts):
 ```ts
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { SplitText } from 'gsap/SplitText'
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, SplitText)
 
-export { gsap, ScrollTrigger }
+export const prefersReducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export { gsap, ScrollTrigger, SplitText }
 ```
 
 Components import from there:
 
 ```ts
-import { gsap, ScrollTrigger } from '@/lib/gsap'
+import { gsap, prefersReducedMotion, ScrollTrigger } from '@/lib/gsap'
 ```
 
-If a component needs a plugin that isn't registered yet (e.g. SplitText,
-Draggable), register it in `src/lib/gsap.ts` and export it from there —
-don't call `gsap.registerPlugin` inside a component.
+If a component needs a plugin that isn't registered yet (e.g. Draggable),
+register it in `src/lib/gsap.ts` and export it from there — don't call
+`gsap.registerPlugin` inside a component. Check `prefersReducedMotion()`
+before building intros or idle motion: skip them (show the final state).
 
 ## Use `useIsomorphicLayoutEffect`, not `useEffect`
 
@@ -100,10 +105,63 @@ useIsomorphicLayoutEffect(() => {
 ```
 
 Without this, remounts (React StrictMode, route changes) leak duplicate
-triggers. See [Hero.tsx](../../../src/components/Hero/Hero.tsx) and
-[StatsBar.tsx](../../../src/components/StatsBar/StatsBar.tsx) for the
-pattern in practice — one example without a `ScrollTrigger` (an on-mount
-reveal), one with.
+triggers. See [HeroLockup.tsx](../../../src/components/HeroLockup/HeroLockup.tsx)
+for the pattern in practice — an on-mount reveal plus a scroll-triggered
+timeline, each in its own context.
+
+## Section transitions: trigger them, don't scrub them
+
+For anything that goes from one state to another as the user scrolls
+(a logo docking into the header, shapes regrouping for the next section),
+**play the whole timeline once a scroll point is crossed and reverse it
+when scrolling back** — don't tie its progress to the scroll position:
+
+```ts
+ScrollTrigger.create({
+  trigger: nextSection,
+  start: 'top 50%',
+  animation: tl,
+  toggleActions: 'play none none reverse',
+})
+```
+
+With `scrub`, the moment the user stops scrolling the transition freezes
+half-way — this was tried and rejected. Keep `scrub` for effects that are
+meant to track the scroll continuously (parallax, progress bars), where a
+"half-way" state is a valid state.
+
+If something should move *with* the page until the transition fires (the
+hero hexes do), make it follow its section's position every frame and let
+the triggered timeline blend between the two anchors — see the scroll
+attachment in [HeroHexes.tsx](../../../src/components/HeroHexes/HeroHexes.tsx).
+
+## One element, one owner
+
+Never let two timelines animate the same property of the same element
+(e.g. an intro fading a tagline in and a scroll timeline fading it out).
+The second timeline records whatever value the first left there when it
+was created — usually the intro's hidden start state — and the two fight.
+Wrap the element and give each animation its own layer: the intro animates
+the inner element, the scroll timeline the wrapper (`data-hero-tagline`
+vs `data-hero-tagline-wrap` in HeroLockup). The WebGL side follows the same
+rule with separate pose channels (see the `lib/hex` notes in CLAUDE.md).
+
+## Refs read in a layout effect must already be attached
+
+React attaches refs and runs layout effects in the same pass, in tree
+order. A component whose `useIsomorphicLayoutEffect` reads a ref of an
+element rendered **later** in the tree gets `null` and silently skips its
+setup. Either render the reader after the element (fixed overlays can sit
+anywhere in the DOM), or pass the element some other way.
+
+## Cross-component choreography
+
+Components that must wait for another one's intro don't import each
+other: [lib/heroIntro.ts](../../../src/lib/heroIntro.ts) is a tiny signal.
+The page's hero marks itself with `data-hero` and calls
+`markHeroIntroDone()`; the header (and the hero CTA) build a paused intro
+and play it from `onHeroIntroDone()`. The WebGL hero exposes the same idea
+as an `onIntroSettle` prop, which starts the logo reveal.
 
 ## Smooth scroll: Lenis
 
@@ -113,3 +171,8 @@ in sync (`lenis.on('scroll', ScrollTrigger.update)`). Don't instantiate a
 second `Lenis` instance elsewhere — there is exactly one, at the layout
 root. Don't use the browser's native smooth scroll (`scroll-behavior:
 smooth`) anywhere; it fights Lenis.
+
+Lenis's ticker callback is added with priority (`gsap.ticker.add(fn,
+false, true)`) so the scroll position is updated before anything else in
+the same tick reads it — the WebGL stage renders from the same ticker,
+right after, so 3D content tracking DOM sections never lags a frame.

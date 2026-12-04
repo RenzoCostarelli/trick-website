@@ -22,7 +22,7 @@ const VARIANT_STYLES = {
     header:
       "t-[calc(var(--hero-inset)+1rem)] pr-[calc(var(--hero-inset)+1rem)] pl-[calc(var(--hero-inset)+1.5rem)] md:pt-[calc(var(--hero-inset)+2.125rem)] md:pr-[calc(var(--hero-inset)+4.5rem)] md:pl-[calc(var(--hero-inset)+4.625rem)]",
     panel: "bg-trick-white/90 backdrop-blur-[5px]",
-    nav: "text-trick-primary-800",
+    nav: "gap-12.5 text-lg text-trick-primary-800",
     link: "hover:text-trick-primary-500",
   },
   outline: {
@@ -31,7 +31,8 @@ const VARIANT_STYLES = {
     // over the hex artwork without hiding it
     panel:
       "bg-linear-to-br from-trick-white/14 to-trick-white/4 backdrop-blur-xl backdrop-saturate-150",
-    nav: "text-trick-white",
+    // Tighter below lg so the panel leaves room for the docked hero logo
+    nav: "gap-8 text-base text-trick-white lg:gap-12.5 lg:text-lg",
     link: "hover:text-trick-secondary-200",
   },
 };
@@ -39,16 +40,22 @@ const VARIANT_STYLES = {
 interface HeaderProps {
   /** Hide the logo on pages whose hero already shows it large */
   showLogo?: boolean;
+  /** Slide away while scrolling down, back on scrolling up */
+  hideOnScroll?: boolean;
   variant?: keyof typeof VARIANT_STYLES;
 }
 
-export function Header({ showLogo = true, variant = "panel" }: HeaderProps) {
+export function Header({
+  showLogo = true,
+  hideOnScroll = true,
+  variant = "panel",
+}: HeaderProps) {
   const headerRef = useRef<HTMLElement>(null);
 
   useIsomorphicLayoutEffect(() => {
     const ctx = gsap.context(() => {
       const header = headerRef.current;
-      if (!header) return;
+      if (!header || !hideOnScroll) return;
 
       const hideTween = gsap
         .timeline({ paused: true })
@@ -106,7 +113,7 @@ export function Header({ showLogo = true, variant = "panel" }: HeaderProps) {
       unsubscribe();
       ctx.revert();
     };
-  }, [showLogo]);
+  }, [showLogo, hideOnScroll]);
 
   const styles = VARIANT_STYLES[variant];
 
@@ -132,7 +139,7 @@ export function Header({ showLogo = true, variant = "panel" }: HeaderProps) {
             />
           )}
           <nav
-            className={`hidden items-center gap-12.5 font-trick-heading text-lg font-light tracking-[0.05em] uppercase md:flex ${styles.nav}`}
+            className={`hidden items-center font-trick-heading font-light tracking-[0.05em] uppercase md:flex ${styles.nav}`}
           >
             {NAV_LINKS.map((link) => (
               <a
