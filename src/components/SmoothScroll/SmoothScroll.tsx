@@ -22,7 +22,9 @@ export function SmoothScroll({ children }: SmoothScrollProps) {
     const tickerCallback = (time: number) => {
       lenis.raf(time * 1000)
     }
-    gsap.ticker.add(tickerCallback)
+    // Prioritized: the scroll position must be updated before anything else
+    // in the same tick reads it (e.g. WebGL scenes tracking DOM sections)
+    gsap.ticker.add(tickerCallback, false, true)
     gsap.ticker.lagSmoothing(0)
 
     return () => {

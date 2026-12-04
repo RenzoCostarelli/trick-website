@@ -88,8 +88,12 @@
  * aren't part of the brand kit yet, so they stay as the perceptually-tuned
  * oklch placeholders (near-black instead of pure #000, a tinted off-white
  * instead of pure #fff, plus two muted/subtle text tiers) until provided.
+ *
+ * `static` makes Tailwind emit every token as a CSS variable, not just the
+ * ones some class uses: WebGL scenes read colors from these variables at
+ * runtime (see src/lib/cssColor.ts).
  */
-@theme {
+@theme static {
   /* Primary (violet) — key shade 500, #9516e1 */
   --color-trick-primary-50: #f3e5fb;
   --color-trick-primary-100: #e0bef6;
@@ -128,6 +132,10 @@
 
   --color-trick-black: oklch(0.08 0.02 280);
   --color-trick-dark: oklch(0.17 0.03 290);
+  /* Deep indigo behind the hero hexes, sampled off the new hero reference */
+  --color-trick-night: #0a0343;
+  /* Light cyan accent of the hero tagline, sampled off the reference */
+  --color-trick-sky: #89dae9;
   --color-trick-white: oklch(0.99 0.003 280);
   --color-trick-gray: oklch(0.68 0.02 290);
   --color-trick-text-muted: oklch(0.75 0.02 280);
@@ -203,6 +211,38 @@
     line to var(--cm-radius) 100%,
     curve to 0 calc(100% - var(--cm-radius)) with 0 100%,
     close
+  );
+}
+
+/*
+ * Hairline outline of the clip-mask shape, diagonals included (a plain
+ * `border` gets cut off on the clipped corners). Put it on an absolutely
+ * positioned layer inside the clip-mask element and color it with a bg-*
+ * class: the clip keeps only a ring between the outer shape and the same
+ * shape inset by --clip-border-width (evenodd turns the two contours into
+ * a ring; the inner cut grows by w*(sqrt2 - 1) so the diagonal band has the
+ * same width as the straight sides).
+ */
+@utility clip-mask-outline {
+  --cmo-c: var(--clip-cut-size);
+  --cmo-w: var(--clip-border-width, 1px);
+  --cmo-ci: calc(var(--clip-cut-size) + var(--cmo-w) * 0.4142);
+  clip-path: polygon(
+    evenodd,
+    var(--cmo-c) 0,
+    100% 0,
+    100% calc(100% - var(--cmo-c)),
+    calc(100% - var(--cmo-c)) 100%,
+    0 100%,
+    0 var(--cmo-c),
+    var(--cmo-c) 0,
+    var(--cmo-ci) var(--cmo-w),
+    var(--cmo-w) var(--cmo-ci),
+    var(--cmo-w) calc(100% - var(--cmo-w)),
+    calc(100% - var(--cmo-ci)) calc(100% - var(--cmo-w)),
+    calc(100% - var(--cmo-w)) calc(100% - var(--cmo-ci)),
+    calc(100% - var(--cmo-w)) var(--cmo-w),
+    var(--cmo-ci) var(--cmo-w)
   );
 }
 

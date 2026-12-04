@@ -45,6 +45,7 @@ src/
   components/<Name>/<Name>.tsx + index.ts   # reusable components
   pages/<Name>/<Name>.tsx + index.ts        # route-level pages
   lib/gsap.ts                               # registers GSAP plugins once
+  lib/hex/                                  # logo-hex shape, material, instanced field
   hooks/useIsomorphicLayoutEffect.ts
   sanity/                                   # Studio config, client, schemas
     sanity.config.ts
@@ -53,6 +54,30 @@ src/
     schemaTypes/
   index.css                                 # Tailwind import + @theme tokens
 ```
+
+## Versions and routes
+
+- `/` — the new, Three.js-heavy version (`pages/Home`). Work happens here.
+- `/v2` — the previous version (`pages/HomeV2`), kept reachable for
+  comparison and lazy-loaded so it never ships to `/` visitors. Don't build
+  on it.
+
+## WebGL (Three.js via React Three Fiber)
+
+- **One canvas per page**: `components/WebGLStage` is a fixed, full-viewport
+  canvas behind the DOM. Every 3D scene is a child of it — never add a
+  second `<Canvas>`. It renders from `gsap.ticker` (`frameloop="never"`,
+  after Lenis, which is prioritized on the ticker) and skips frames while
+  no scene is on screen; scenes report visibility via `useStageActivity`.
+- World units: 1 unit = 10% of the viewport height at z = 0 (constants in
+  `components/WebGLStage/stage.ts`).
+- **Logo hex system** in `lib/hex`: `shape.ts` is the single definition of
+  the logo silhouette (outline points / `THREE.Shape` / GLSL SDF — reuse it
+  for geometry and physics colliders). `HexField` renders any number of
+  hexes as one instanced draw call with one texture array; animate the
+  instances' `motion` channel and `look` with GSAP, keep `base` for layout.
+- WebGL colors come from the `@theme` tokens at runtime (`lib/cssColor.ts`);
+  that's why the theme block is `@theme static`.
 
 ## Sanity setup
 
