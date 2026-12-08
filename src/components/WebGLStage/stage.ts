@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useMemo } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef } from 'react'
 
 /*
  * World-unit convention shared by every scene on the stage: at z = 0 the
@@ -15,6 +15,12 @@ export const STAGE_FOV = (2 * Math.atan(STAGE_VIEW_HEIGHT / 2 / STAGE_CAMERA_Z) 
 export interface StageApi {
   /** Scenes report whether they're on screen; the stage only renders while one is */
   setActive: (key: string, active: boolean) => void
+  /**
+   * On-demand alternative to setActive: the check runs every tick (after
+   * Lenis, before rendering) and the stage renders that tick if it returns
+   * true. Returns the unregister function.
+   */
+  addFrameRequest: (check: () => boolean) => () => void
 }
 
 export const StageContext = createContext<StageApi | null>(null)
@@ -32,4 +38,23 @@ export function useStageActivity(): (active: boolean) => void {
   useEffect(() => () => stage.setActive(key, false), [stage, key])
 
   return useMemo(() => (active: boolean) => stage.setActive(key, active), [stage, key])
+}
+
+/**
+ * For scenes that only change now and then (a video at 30fps, a hover):
+ * `needsFrame` runs every tick and the stage renders only on the ticks it
+ * returns true, instead of every tick like an active scene. It must be
+ * cheap, and must return false while the scene is off screen. The latest
+ * callback is always used, so it can close over props.
+ */
+export function useStageFrameRequest(needsFrame: () => boolean): void {
+  const stage = useContext(StageContext)
+  if (!stage) throw new Error('useStageFrameRequest must be used inside <WebGLStage>')
+  const latest = useRef(needsFrame)
+
+  useEffect(() => {
+    latest.current = needsFrame
+  }, [needsFrame])
+
+  useEffect(() => stage.addFrameRequest(() => latest.current()), [stage])
 }

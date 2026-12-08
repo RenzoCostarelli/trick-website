@@ -6,16 +6,21 @@ import { HeroHexes } from "@/components/HeroHexes";
 import { HeroLockup } from "@/components/HeroLockup";
 import { HomeAbout } from "@/components/HomeAbout";
 import { HomeHero } from "@/components/HomeHero";
+import { HomeReel } from "@/components/HomeReel";
+import { ReelVideo } from "@/components/ReelVideo";
 import { WebGLStage } from "@/components/WebGLStage";
 
 /**
  * Sections are their own components; this page only wires the pieces that
  * span several of them: the WebGL stage (hero hexes that regroup for the
- * about section) and the fixed logo overlay that docks into the header.
+ * about section, the reel's footage drawn under its DOM panel) and the
+ * fixed logo overlay that docks into the header.
  */
 export function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const aboutRef = useRef<HTMLElement>(null);
+  const reelPanelRef = useRef<HTMLButtonElement>(null);
+  const reelVideoRef = useRef<HTMLVideoElement>(null);
   const [heroIntroSettled, setHeroIntroSettled] = useState(false);
   const handleIntroSettle = useCallback(() => setHeroIntroSettled(true), []);
 
@@ -31,6 +36,7 @@ export function Home() {
             nextSectionRef={aboutRef}
             onIntroSettle={handleIntroSettle}
           />
+          <ReelVideo panelRef={reelPanelRef} videoRef={reelVideoRef} />
         </WebGLStage>
 
         <HomeHero ref={heroRef} />
@@ -39,6 +45,7 @@ export function Home() {
           <ClientLogos />
         </div>
         <HomeAbout ref={aboutRef} />
+        <HomeReel panelRef={reelPanelRef} videoRef={reelVideoRef} />
 
         {/* Fixed layer (z-30, above every section). Must come after the
             sections it reads refs from: React attaches refs in tree order

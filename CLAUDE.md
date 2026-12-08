@@ -68,7 +68,20 @@ src/
   canvas behind the DOM. Every 3D scene is a child of it — never add a
   second `<Canvas>`. It renders from `gsap.ticker` (`frameloop="never"`,
   after Lenis, which is prioritized on the ticker) and skips frames while
-  no scene is on screen; scenes report visibility via `useStageActivity`.
+  no scene needs one. Scenes that animate continuously (the hero hexes'
+  idle drift) report visibility via `useStageActivity`; scenes that only
+  change now and then use `useStageFrameRequest(needsFrame)` instead, a
+  cheap per-tick check (DOM moved? new video frame? still settling?), so
+  a still page doesn't render at the display's refresh rate. Eased values
+  in such scenes must snap to their target once close, or they never
+  settle and the scene renders forever.
+- **Video textures**: let `VideoTexture` flag uploads (it uses
+  `requestVideoFrameCallback`, i.e. the footage's own frame rate). Never set
+  `needsUpdate` every tick — a full-HD upload per tick at 120Hz is what made
+  the reel janky. three uploads video as RGBA8 without sRGB decode, so a
+  custom shader must call `sRGBTransferEOTF()` on the sample. Compile new
+  materials ahead of time with `gl.compileAsync` so a scene entering the
+  viewport doesn't stall on shader compiles.
 - World units: 1 unit = 10% of the viewport height at z = 0 (constants in
   `components/WebGLStage/stage.ts`).
 - **Logo hex system** in `lib/hex`: `shape.ts` is the single definition of
@@ -78,6 +91,17 @@ src/
   instances' `motion` channel and `look` with GSAP, keep `base` for layout.
 - WebGL colors come from the `@theme` tokens at runtime (`lib/cssColor.ts`);
   that's why the theme block is `@theme static`.
+- **DOM content that needs a shader** (e.g. the reel footage, `ReelVideo`)
+  is drawn on the stage, under a DOM element it mirrors every frame: the
+  element's transformed rect (so GSAP tweens on the DOM element carry over,
+  never tween the 3D group), its CSS opacity, and its `clip-path` outline,
+  parsed from the computed style so the CSS utility stays the one
+  definition of the shape. Once WebGL draws, the element gets `data-webgl`
+  and its own background/media step aside via `data-webgl:` /
+  `group-data-webgl:` variants; DOM layers inside it (overlays, buttons)
+  still paint above the canvas.
+- Seeded randomness for layouts and idle motion: `lib/random.ts`
+  (`mulberry32`), so it's identical on every load.
 
 ## The new home (`pages/Home`)
 
@@ -108,9 +132,16 @@ src/
   automatically). Its scale is capped at 1.25× the height-fit so tablets
   don't blow the phone frame up — mirrored in HeroLockup's portrait `--fpx`.
 - **Page structure**: sections are components (`HomeHero`, `HomeAbout`,
-  the shared `ClientLogos` band between them); `pages/Home` only wires
-  what spans sections (WebGL stage, HeroLockup). DOM sections must be
-  positioned with `z-20` or more to paint above the fixed canvas (`z-10`).
+  the shared `ClientLogos` band between them, `HomeReel`); `pages/Home`
+  only wires what spans sections (WebGL stage, HeroLockup, the reel's
+  panel/video refs shared by `HomeReel` and `ReelVideo`). DOM sections must
+  be positioned with `z-20` or more to paint above the fixed canvas (`z-10`).
+- **Reel**: `HomeReel` is the DOM panel (v2 hero shape, play button,
+  entrance; click will open YouTube, not wired yet). `ReelVideo` draws its
+  footage on the stage with a honeycomb of logo hexes that lift subtly
+  under the cursor, in the `raised` idiom: cap slides up-left, a brand
+  gradient wall shows down-right, soft shadow. Tile size and the shader's
+  shift/shadow constants (shape units) are tuned together.
 
 ## Sanity setup
 

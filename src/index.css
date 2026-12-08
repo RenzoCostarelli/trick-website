@@ -259,6 +259,9 @@
  * element close to the aspect ratio it was measured on (a large, roughly
  * landscape panel). clip-mask stays the one used on small elements
  * (buttons, cards) where that ratio doesn't hold.
+ *
+ * WebGL reads it too (ReelVideo masks the reel footage with the panel's
+ * computed clip-path), so keep it a plain polygon() of %/px points.
  */
 @utility clip-rounded-mask {
   clip-path: polygon(

@@ -129,6 +129,11 @@ in [src/index.css](../../../src/index.css):
 - `--clip-round` rounds the joints where the diagonal meets the edges and
   `--clip-radius` the two square corners (needs CSS `shape()`; older
   browsers fall back to the sharp polygon).
+- `clip-rounded-mask` (the big v2 hero / reel panel shape) is also read by
+  WebGL: `ReelVideo` parses the panel's computed `clip-path` to mask the
+  footage it draws under it. Keep that utility a plain `polygon()` of `%` /
+  `px` points — a `shape()` or `calc()` value can't be parsed and the
+  footage falls back to an unclipped rectangle.
 
 See [Button.tsx](../../../src/components/Button/Button.tsx) for it in use.
 

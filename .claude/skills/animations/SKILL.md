@@ -146,6 +146,29 @@ the inner element, the scroll timeline the wrapper (`data-hero-tagline`
 vs `data-hero-tagline-wrap` in HeroLockup). The WebGL side follows the same
 rule with separate pose channels (see the `lib/hex` notes in CLAUDE.md).
 
+When a WebGL scene mirrors a DOM element (the reel footage: `ReelVideo`
+under `HomeReel`'s panel), the DOM element is the single owner: animate it
+with GSAP as usual (`y`, `scale`, `autoAlpha`) and the scene follows, since
+it reads the element's transformed rect and CSS opacity every frame. Don't
+tween the 3D group too. CSS transitions on inner elements carry over the
+same way (the `<video>` box drives where the footage is sampled, so its
+hover zoom shows in WebGL).
+
+## WebGL hover feel
+
+Pointer-driven WebGL effects follow the hero's numbers: mouse only
+(`pointerType === 'mouse'`, touch would leave things stuck), pointer
+smoothed with `1 - Math.exp(-dt * rate)`, `dt` clamped to `1 / 20`,
+rise fast / settle slow (the reel's hex lift uses 10/s up, 3.5/s down, so
+a moving cursor leaves a short trail), and skipped entirely under
+`prefersReducedMotion()`. Keep it subtle: offsets of a few px, never a
+layout-breaking move.
+
+In an on-demand scene (`useStageFrameRequest`, see CLAUDE.md) every eased
+value must snap to its target once it's within a hair of it (the reel
+snaps tiles at 1e-3 and the pointer at 0.05px): exponential easing never
+lands exactly, so without the snap the scene keeps asking for frames.
+
 ## Refs read in a layout effect must already be attached
 
 React attaches refs and runs layout effects in the same pass, in tree

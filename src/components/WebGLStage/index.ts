@@ -4,4 +4,5 @@ export {
   STAGE_FOV,
   STAGE_VIEW_HEIGHT,
   useStageActivity,
+  useStageFrameRequest,
 } from './stage'
