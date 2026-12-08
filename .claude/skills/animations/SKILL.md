@@ -146,13 +146,18 @@ the inner element, the scroll timeline the wrapper (`data-hero-tagline`
 vs `data-hero-tagline-wrap` in HeroLockup). The WebGL side follows the same
 rule with separate pose channels (see the `lib/hex` notes in CLAUDE.md).
 
-When a WebGL scene mirrors a DOM element (the reel footage: `ReelVideo`
-under `HomeReel`'s panel), the DOM element is the single owner: animate it
-with GSAP as usual (`y`, `scale`, `autoAlpha`) and the scene follows, since
-it reads the element's transformed rect and CSS opacity every frame. Don't
-tween the 3D group too. CSS transitions on inner elements carry over the
-same way (the `<video>` box drives where the footage is sampled, so its
-hover zoom shows in WebGL).
+When a WebGL scene mirrors a DOM element (the reel: `ReelVideo` under
+`HomeReel`'s panel), the DOM element is the single owner: animate it with
+GSAP as usual (`y`, `scale`, `autoAlpha`) and the scene follows, since it
+reads the element's transformed rect and inline opacity every frame. Don't
+tween the 3D group too. Layers WebGL draws instead of the DOM work the same
+way: GSAP keeps tweening the (hidden) DOM layer and the scene reads it —
+the reel's curtain is a span GSAP scales, drawn from
+`gsap.getProperty(el, 'scaleX')` (GSAP's transform cache, no style read).
+So to hide such a layer for reduced motion, set its animated property to
+the end value (`scaleX: 0`), not `autoAlpha: 0`, or WebGL keeps drawing
+it. CSS transitions on inner elements carry over too (the `<video>` box
+drives where the footage is sampled, so its hover zoom shows in WebGL).
 
 ## WebGL hover feel
 

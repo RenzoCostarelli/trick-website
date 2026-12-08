@@ -260,8 +260,8 @@
  * landscape panel). clip-mask stays the one used on small elements
  * (buttons, cards) where that ratio doesn't hold.
  *
- * WebGL reads it too (ReelVideo masks the reel footage with the panel's
- * computed clip-path), so keep it a plain polygon() of %/px points.
+ * Its WebGL twin is lib/cutPanel.ts (same proportions, true 45° cut at
+ * any aspect ratio); keep the two in step.
  */
 @utility clip-rounded-mask {
   clip-path: polygon(

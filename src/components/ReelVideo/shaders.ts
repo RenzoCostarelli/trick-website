@@ -1,6 +1,7 @@
 import { type Color, ShaderMaterial, type Texture, Vector2, Vector4 } from 'three'
 
 import { cssColor } from '@/lib/cssColor'
+import { CUT_PANEL_GLSL, type CutPanelUniforms, createCutPanelUniforms } from '@/lib/cutPanel'
 import { HEX_SDF_GLSL, HEX_WIDTH } from '@/lib/hex'
 
 /*
@@ -10,6 +11,11 @@ import { HEX_SDF_GLSL, HEX_WIDTH } from '@/lib/hex'
  * care about the viewport or the entrance transform.
  *
  * Tile lengths are in logo-shape units (shape height = 1, see lib/hex).
+ *
+ * The whole panel look lives here, not in the DOM: the silhouette
+ * (lib/cutPanel), the footage, the darkening gradient and the entrance
+ * curtain. That's what lets lifted tiles cross the panel's edge without a
+ * DOM layer clipping or tinting half of them.
  */
 
 /** Direction the cap of a lifted tile slides: up-left, like the raised button */
@@ -31,10 +37,20 @@ const SHADOW_ALPHA = 0.5
 /** How far a tile's drawing can reach past its own outline, in shape units */
 export const TILE_REACH = Math.max(CAP_SHIFT + CAP_GROW, SHADOW_SHIFT + SHADOW_BLUR) + 0.03
 
-export type ReelUniforms = {
+/*
+ * The darkening gradient over the footage, bottom to top (alpha of the
+ * night color at 0%, 50%, 100%), and how much of it stays while the panel
+ * is hovered or focused. Mixed in sRGB, like the CSS gradient it replaced.
+ */
+const OVERLAY_BOTTOM = 0.7
+const OVERLAY_MIDDLE = 0.2
+const OVERLAY_HOVERED = 0.6
+
+/** sRGB-encoded token color, for mixing the way CSS does */
+const srgbToken = (token: string) => cssColor(token).convertLinearToSRGB()
+
+export type ReelUniforms = CutPanelUniforms & {
   uVideo: { value: Texture | null }
-  /** Panel silhouette (the DOM clip-path) as alpha, stretched over the panel */
-  uMask: { value: Texture | null }
   uPanelSize: { value: Vector2 }
   /** The <video> element's box in panel px: min x, min y, width, height */
   uVideoRect: { value: Vector4 }
@@ -43,9 +59,19 @@ export type ReelUniforms = {
   uHasVideo: { value: number }
   /** Mirrors the panel's CSS opacity (the entrance fades it in) */
   uOpacity: { value: number }
+  /** 0 at rest, 1 while the panel is hovered or focused (lightens the gradient) */
+  uLight: { value: number }
+  /** Width of the entrance curtain still covering the panel (1 -> 0) */
+  uWipe: { value: number }
   /** Tile height in panel px */
   uTile: { value: number }
-  uBlank: { value: Color }
+  // sRGB-encoded, mixed with the footage before it's decoded
+  uBlankSrgb: { value: Color }
+  uNightSrgb: { value: Color }
+  uCurtainFrom: { value: Color }
+  uCurtainVia: { value: Color }
+  uCurtainTo: { value: Color }
+  // Linear
   uShadow: { value: Color }
   uBrandCyan: { value: Color }
   uBrandViolet: { value: Color }
@@ -54,15 +80,21 @@ export type ReelUniforms = {
 
 export function createReelUniforms(): ReelUniforms {
   return {
+    ...createCutPanelUniforms(),
     uVideo: { value: null },
-    uMask: { value: null },
     uPanelSize: { value: new Vector2(1, 1) },
     uVideoRect: { value: new Vector4(-0.5, -0.5, 1, 1) },
     uVideoSize: { value: new Vector2(16, 9) },
     uHasVideo: { value: 0 },
     uOpacity: { value: 1 },
+    uLight: { value: 0 },
+    uWipe: { value: 0 },
     uTile: { value: 40 },
-    uBlank: { value: cssColor('--color-trick-black') },
+    uBlankSrgb: { value: srgbToken('--color-trick-black') },
+    uNightSrgb: { value: srgbToken('--color-trick-night') },
+    uCurtainFrom: { value: srgbToken('--color-trick-primary-300') },
+    uCurtainVia: { value: srgbToken('--color-trick-primary-600') },
+    uCurtainTo: { value: srgbToken('--color-trick-accent-500') },
     uShadow: { value: cssColor('--color-trick-night') },
     uBrandCyan: { value: cssColor('--color-trick-secondary-300') },
     uBrandViolet: { value: cssColor('--color-trick-primary-500') },
@@ -70,17 +102,25 @@ export function createReelUniforms(): ReelUniforms {
   }
 }
 
-const videoChunk = /* glsl */ `
+/*
+ * The footage at a panel position, darkened by the gradient, in linear
+ * color. Video textures are uploaded as plain RGBA8 (an sRGB internal
+ * format would push browsers off their GPU-to-GPU video copy), so the
+ * sample is still sRGB-encoded: the gradient is mixed there, like CSS
+ * does, and then decoded.
+ */
+const footageChunk = /* glsl */ `
 uniform sampler2D uVideo;
+uniform vec2 uPanelSize;
 uniform vec4 uVideoRect;
 uniform vec2 uVideoSize;
 uniform float uHasVideo;
-uniform vec3 uBlank;
+uniform float uLight;
+uniform vec3 uBlankSrgb;
+uniform vec3 uNightSrgb;
 
-// CSS object-fit: cover of the video inside its element's box. Video
-// textures are uploaded as plain RGBA8 (an sRGB internal format would push
-// browsers off their GPU-to-GPU video copy), so the decode happens here.
-vec3 videoAt(vec2 p) {
+vec3 footageAt(vec2 p) {
+  // CSS object-fit: cover of the video inside its element's box
   vec2 uv = (p - uVideoRect.xy) / uVideoRect.zw;
   float boxRatio = uVideoRect.z / uVideoRect.w;
   float mediaRatio = uVideoSize.x / uVideoSize.y;
@@ -88,8 +128,15 @@ vec3 videoAt(vec2 p) {
     ? vec2(1.0, mediaRatio / boxRatio)
     : vec2(boxRatio / mediaRatio, 1.0);
   uv = (uv - 0.5) * scale + 0.5;
-  vec3 footage = sRGBTransferEOTF(texture2D(uVideo, uv)).rgb;
-  return mix(uBlank, footage, uHasVideo);
+  vec3 color = mix(uBlankSrgb, texture2D(uVideo, uv).rgb, uHasVideo);
+
+  float t = clamp(p.y / uPanelSize.y + 0.5, 0.0, 1.0);
+  float shade = t < 0.5
+    ? mix(${OVERLAY_BOTTOM.toFixed(3)}, ${OVERLAY_MIDDLE.toFixed(3)}, t * 2.0)
+    : mix(${OVERLAY_MIDDLE.toFixed(3)}, 0.0, t * 2.0 - 1.0);
+  color = mix(color, uNightSrgb, shade * mix(1.0, ${OVERLAY_HOVERED.toFixed(3)}, uLight));
+
+  return sRGBTransferEOTF(vec4(color, 1.0)).rgb;
 }
 `
 
@@ -98,23 +145,49 @@ uniform vec2 uPanelSize;
 varying vec2 vPanel;
 
 void main() {
-  vPanel = position.xy * uPanelSize;
+  // A couple of px past the panel, for the antialiased edge
+  vPanel = position.xy * (uPanelSize + 4.0);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(vPanel, 0.0, 1.0);
 }
 `
 
+/*
+ * The entrance curtain: a brand gradient pinned to the panel's right edge
+ * whose width shrinks to nothing (it was a DOM span scaled from the right;
+ * GSAP still tweens that span, hidden, and its scaleX lands in uWipe).
+ */
 const planeFragment = /* glsl */ `
-uniform sampler2D uMask;
-uniform vec2 uPanelSize;
 uniform float uOpacity;
+uniform float uWipe;
+uniform vec3 uCurtainFrom;
+uniform vec3 uCurtainVia;
+uniform vec3 uCurtainTo;
 varying vec2 vPanel;
 
-${videoChunk}
+${CUT_PANEL_GLSL}
+${footageChunk}
 
 void main() {
-  float alpha = texture2D(uMask, vPanel / uPanelSize + 0.5).a * uOpacity;
+  float d = sdCutPanel(vPanel);
+  float aa = max(fwidth(d) * 0.75, 1e-4);
+  float alpha = (1.0 - smoothstep(-aa, aa, d)) * uOpacity;
   if (alpha < 0.002) discard;
-  gl_FragColor = vec4(videoAt(vPanel), alpha);
+
+  vec3 color = footageAt(vPanel);
+
+  if (uWipe > 0.0) {
+    float x = vPanel.x / uPanelSize.x + 0.5;
+    float start = 1.0 - uWipe;
+    float edge = max(fwidth(x), 1e-5);
+    float covered = smoothstep(start - edge, start + edge, x);
+    float t = clamp((x - start) / uWipe, 0.0, 1.0);
+    vec3 curtain = t < 0.5
+      ? mix(uCurtainFrom, uCurtainVia, t * 2.0)
+      : mix(uCurtainVia, uCurtainTo, t * 2.0 - 1.0);
+    color = mix(color, sRGBTransferEOTF(vec4(curtain, 1.0)).rgb, covered);
+  }
+
+  gl_FragColor = vec4(color, alpha);
   #include <colorspace_fragment>
 }
 `
@@ -122,42 +195,46 @@ void main() {
 /*
  * One quad per tile (instanced). Flat tiles are collapsed off-screen: the
  * plane already shows those pixels, so only the few lifted around the
- * cursor cost any fill.
+ * cursor cost any fill. None show while the entrance curtain is up.
  */
 const tileVertex = /* glsl */ `
-attribute vec2 aCenter;
+attribute vec3 aTile;
 attribute float aLift;
 uniform float uTile;
+uniform float uWipe;
 
 varying vec2 vShape;
 flat varying vec2 vCenter;
 flat varying float vLift;
+flat varying float vEdge;
 
 void main() {
-  vCenter = aCenter;
+  vCenter = aTile.xy;
+  vEdge = aTile.z;
   vLift = aLift;
-  if (aLift < 0.002) {
+  if (aLift < 0.002 || uWipe > 0.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
   }
   vec2 extent = vec2(${HEX_WIDTH.toFixed(6)}, 1.0) + 2.0 * ${TILE_REACH.toFixed(6)};
   vShape = position.xy * extent;
-  vec2 panel = aCenter + vShape * uTile;
+  vec2 panel = aTile.xy + vShape * uTile;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(panel, 0.0, 1.0);
 }
 `
 
 /*
  * A lifted tile, seen from the top-left like every raised thing on the
- * site: the cap (carrying the exact video pixels of its footprint) slides
+ * site: the cap (carrying the exact footage of its footprint) slides
  * up-left and grows a little, the outline swept between footprint and cap
  * reads as a wall in the brand gradient, and a soft shadow falls
- * down-right. All analytic on the logo SDF, so edges stay antialiased.
+ * down-right. On the panel's edge the footprint is a piece (hex ∩ panel),
+ * and once lifted it may reach past the edge. All analytic on the SDFs,
+ * so edges stay antialiased.
  */
 const tileFragment = /* glsl */ `
 uniform float uTile;
 uniform float uOpacity;
-uniform vec2 uPanelSize;
 uniform vec3 uShadow;
 uniform vec3 uBrandCyan;
 uniform vec3 uBrandViolet;
@@ -166,8 +243,10 @@ uniform vec3 uBrandMagenta;
 varying vec2 vShape;
 flat varying vec2 vCenter;
 flat varying float vLift;
+flat varying float vEdge;
 
-${videoChunk}
+${CUT_PANEL_GLSL}
+${footageChunk}
 ${HEX_SDF_GLSL}
 
 const vec2 LIFT_DIR = ${LIFT_DIR};
@@ -179,10 +258,18 @@ vec3 brandGradient(vec2 uv) {
   return mix(color, uBrandMagenta, smoothstep(0.55, 1.0, t));
 }
 
+// The tile's footprint, in shape units around its center: the hex, cut by
+// the panel's outline on edge tiles (interior ones skip that distance)
+float sdPiece(vec2 p) {
+  float d = sdLogoHex(p);
+  if (vEdge > 0.5) d = max(d, sdCutPanel(vCenter + p * uTile) / uTile);
+  return d;
+}
+
 // Distance to the cap at a fraction t of its way up
 float sdCapAt(vec2 p, float t) {
   float scale = 1.0 + ${CAP_GROW.toFixed(4)} * vLift * t;
-  return sdLogoHex((p - LIFT_DIR * ${CAP_SHIFT.toFixed(4)} * vLift * t) / scale) * scale;
+  return sdPiece((p - LIFT_DIR * ${CAP_SHIFT.toFixed(4)} * vLift * t) / scale) * scale;
 }
 
 // Straight-alpha "over"
@@ -195,11 +282,11 @@ vec4 over(vec4 top, vec4 bottom) {
 void main() {
   float l = vLift;
   float dCap = sdCapAt(vShape, 1.0);
-  // The wall: the outline swept from the footprint to the cap
+  // The wall: the footprint swept from where it was to the cap
   float dWall = min(min(sdCapAt(vShape, 0.0), sdCapAt(vShape, 0.25)),
                     min(sdCapAt(vShape, 0.5), sdCapAt(vShape, 0.75)));
   dWall = min(dWall, dCap);
-  float dShadow = sdLogoHex(vShape + LIFT_DIR * ${SHADOW_SHIFT.toFixed(4)} * l);
+  float dShadow = sdPiece(vShape + LIFT_DIR * ${SHADOW_SHIFT.toFixed(4)} * l);
 
   float aa = max(fwidth(dWall) * 0.75, 1e-4);
   float cap = 1.0 - smoothstep(-aa, aa, dCap);
@@ -212,13 +299,15 @@ void main() {
   // the light on its top-left edge and falling off on the bottom-right
   float capScale = 1.0 + ${CAP_GROW.toFixed(4)} * l;
   vec2 q = (vShape - LIFT_DIR * ${CAP_SHIFT.toFixed(4)} * l) / capScale;
-  vec3 capColor = videoAt(vCenter + q * uTile);
-  float rim = 1.0 - smoothstep(0.0, 0.06, -sdLogoHex(q));
+  vec3 capColor = footageAt(vCenter + q * uTile);
+  float rim = 1.0 - smoothstep(0.0, 0.06, -sdPiece(q));
   float facing = dot(normalize(q + 1e-5), LIFT_DIR);
   capColor *= 1.0 + l * (0.08 + rim * facing * 0.3);
 
-  // Wall: mostly brand color with a hint of the footage, in shade
-  vec3 wallColor = mix(videoAt(vCenter), brandGradient(vCenter / uPanelSize + 0.5), 0.7) * 0.72;
+  // Wall: mostly brand color with a hint of the footage, in shade. Edge
+  // tiles' centers can sit outside the footage, so it's sampled inside
+  vec2 inside = clamp(vCenter, -uPanelSize * 0.5 + 2.0, uPanelSize * 0.5 - 2.0);
+  vec3 wallColor = mix(footageAt(inside), brandGradient(inside / uPanelSize + 0.5), 0.7) * 0.72;
 
   vec4 color = vec4(uShadow, shadow);
   color = over(vec4(wallColor, wall), color);

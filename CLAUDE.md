@@ -91,15 +91,18 @@ src/
   instances' `motion` channel and `look` with GSAP, keep `base` for layout.
 - WebGL colors come from the `@theme` tokens at runtime (`lib/cssColor.ts`);
   that's why the theme block is `@theme static`.
-- **DOM content that needs a shader** (e.g. the reel footage, `ReelVideo`)
-  is drawn on the stage, under a DOM element it mirrors every frame: the
-  element's transformed rect (so GSAP tweens on the DOM element carry over,
-  never tween the 3D group), its CSS opacity, and its `clip-path` outline,
-  parsed from the computed style so the CSS utility stays the one
-  definition of the shape. Once WebGL draws, the element gets `data-webgl`
-  and its own background/media step aside via `data-webgl:` /
-  `group-data-webgl:` variants; DOM layers inside it (overlays, buttons)
-  still paint above the canvas.
+- **DOM content that needs a shader** (e.g. the reel panel, `ReelVideo`)
+  is drawn entirely on the stage, under a DOM element it mirrors every
+  frame: the element's transformed rect (so GSAP tweens on the DOM element
+  carry over, never tween the 3D group), its inline opacity, and any other
+  GSAP-animated DOM layer it replaces (the reel's curtain: its cached
+  `scaleX` via `gsap.getProperty`, which reads no style). Its silhouette is
+  analytic in WebGL (`lib/cutPanel.ts`: the v2-hero cut panel, JS + GLSL
+  SDF from one set of numbers), so effects can work on and past its edge.
+  Once WebGL draws, the element gets `data-webgl` and its fallback layers
+  (CSS-clipped background, media, overlays) step aside via `data-webgl:` /
+  `group-data-webgl:` variants; only interactive DOM (buttons, text) stays
+  visible above the canvas.
 - Seeded randomness for layouts and idle motion: `lib/random.ts`
   (`mulberry32`), so it's identical on every load.
 
@@ -134,14 +137,19 @@ src/
 - **Page structure**: sections are components (`HomeHero`, `HomeAbout`,
   the shared `ClientLogos` band between them, `HomeReel`); `pages/Home`
   only wires what spans sections (WebGL stage, HeroLockup, the reel's
-  panel/video refs shared by `HomeReel` and `ReelVideo`). DOM sections must
-  be positioned with `z-20` or more to paint above the fixed canvas (`z-10`).
-- **Reel**: `HomeReel` is the DOM panel (v2 hero shape, play button,
-  entrance; click will open YouTube, not wired yet). `ReelVideo` draws its
-  footage on the stage with a honeycomb of logo hexes that lift subtly
-  under the cursor, in the `raised` idiom: cap slides up-left, a brand
-  gradient wall shows down-right, soft shadow. Tile size and the shader's
-  shift/shadow constants (shape units) are tuned together.
+  panel/video/curtain refs shared by `HomeReel` and `ReelVideo`). DOM
+  sections must be positioned with `z-20` or more to paint above the fixed
+  canvas (`z-10`).
+- **Reel**: `HomeReel` is the DOM side (button, play button, entrance
+  timeline, fallback; click will open YouTube, not wired yet). `ReelVideo`
+  draws the panel on the stage (silhouette, footage, darkening gradient,
+  curtain) with a honeycomb of logo hexes that lift subtly under the
+  cursor, in the `raised` idiom: cap slides up-left, a brand gradient wall
+  shows down-right, soft shadow. Tiles on the edge are pieces (hex ∩
+  panel) and can reach past it when lifted. Tile size and the shader's
+  shift/shadow constants (shape units) are tuned together. (Whole hexes
+  coming out past the edge were tried and rejected: they didn't look
+  right.)
 
 ## Sanity setup
 

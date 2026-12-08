@@ -1,5 +1,7 @@
 import { LinearFilter, PlaneGeometry, SRGBColorSpace, VideoTexture } from 'three'
 
+import { setCutPanelUniforms } from '@/lib/cutPanel'
+
 import { createReelMaterials, createReelUniforms, type ReelUniforms } from './shaders'
 import type { ReelSurface } from './surface'
 
@@ -22,6 +24,10 @@ export interface PanelFrame {
   opacity: number
   /** The <video> element's box on screen */
   videoRect: DOMRect
+  /** Width of the entrance curtain still covering the panel (1 -> 0) */
+  wipe: number
+  /** 0 at rest, 1 while the panel is hovered or focused */
+  light: number
 }
 
 /**
@@ -38,9 +44,9 @@ export class ReelScene {
   private seenAt = 0
   private drawnVersion = -1
 
-  setSurface(surface: ReelSurface | null): void {
-    this.uniforms.uMask.value = surface?.mask ?? null
-    if (surface) this.uniforms.uTile.value = surface.tile
+  setSurface(surface: ReelSurface): void {
+    setCutPanelUniforms(this.uniforms, surface.panel)
+    this.uniforms.uTile.value = surface.tile
   }
 
   setVideo(video: HTMLVideoElement | null): void {
@@ -90,6 +96,8 @@ export class ReelScene {
     const scale = rect.width / width
     u.uPanelSize.value.set(width, height)
     u.uOpacity.value = frame.opacity
+    u.uWipe.value = frame.wipe
+    u.uLight.value = frame.light
     // The <video> box carries the entrance zoom and the hover zoom
     u.uVideoRect.value.set(
       (videoRect.left - rect.left) / scale - width / 2,

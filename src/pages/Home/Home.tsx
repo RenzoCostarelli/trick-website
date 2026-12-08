@@ -21,6 +21,7 @@ export function Home() {
   const aboutRef = useRef<HTMLElement>(null);
   const reelPanelRef = useRef<HTMLButtonElement>(null);
   const reelVideoRef = useRef<HTMLVideoElement>(null);
+  const reelWipeRef = useRef<HTMLSpanElement>(null);
   const [heroIntroSettled, setHeroIntroSettled] = useState(false);
   const handleIntroSettle = useCallback(() => setHeroIntroSettled(true), []);
 
@@ -36,7 +37,7 @@ export function Home() {
             nextSectionRef={aboutRef}
             onIntroSettle={handleIntroSettle}
           />
-          <ReelVideo panelRef={reelPanelRef} videoRef={reelVideoRef} />
+          <ReelVideo panelRef={reelPanelRef} videoRef={reelVideoRef} wipeRef={reelWipeRef} />
         </WebGLStage>
 
         <HomeHero ref={heroRef} />
@@ -45,7 +46,11 @@ export function Home() {
           <ClientLogos />
         </div>
         <HomeAbout ref={aboutRef} />
-        <HomeReel panelRef={reelPanelRef} videoRef={reelVideoRef} />
+        <HomeReel
+          panelRef={reelPanelRef}
+          videoRef={reelVideoRef}
+          wipeRef={reelWipeRef}
+        />
 
         {/* Fixed layer (z-30, above every section). Must come after the
             sections it reads refs from: React attaches refs in tree order

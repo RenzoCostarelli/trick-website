@@ -7,29 +7,33 @@ const REEL_VIDEO =
   "https://res.cloudinary.com/dkgnaegp9/video/upload/q_auto/v1796167195/header-03_uvmk7l.mp4";
 
 interface HomeReelProps {
-  /** The panel, shared with the WebGL footage (ReelVideo) that mirrors it */
+  /** Shared with ReelVideo, which draws the panel on the WebGL stage */
   panelRef: RefObject<HTMLButtonElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
+  wipeRef: RefObject<HTMLSpanElement | null>;
 }
 
 /**
- * Video reel teaser: a panel in the v2 hero's shape (clip-rounded-mask,
- * kept landscape so the measured shape doesn't distort: 16:9 on small
- * screens, 75% of the viewport height on desktop)
- * with the footage looping as its background. Clicking it will open the
- * reel on YouTube — navigation isn't wired yet.
+ * Video reel teaser: a panel in the v2 hero's shape (landscape: 16:9 on
+ * small screens, 75% of the viewport height on desktop) with the footage
+ * looping as its background. Clicking it will open the reel on YouTube —
+ * navigation isn't wired yet.
  *
- * The footage itself is drawn on the WebGL stage by ReelVideo (hexes lift
- * off it under the cursor); the <video> here is its source, and stays
- * visible only until WebGL draws the first frame (`data-webgl`). The
- * overlay, curtain and play button paint above the canvas.
+ * What you see of the panel is drawn on the WebGL stage by ReelVideo:
+ * silhouette, footage, darkening gradient, entrance curtain, and the hexes
+ * that lift under the cursor (and may cross the panel's edge). The DOM
+ * here is the button (click, focus), the play button above the canvas,
+ * the elements ReelVideo mirrors (the <video> is its texture source, the
+ * curtain span its wipe), and a fallback: the same layers, clipped by CSS,
+ * shown until WebGL draws its first frame (`data-webgl`).
  *
  * Entrance (triggered, not scrubbed): the panel rises and grows, a brand
  * curtain wipes off it while the footage settles from a zoom, then the
  * play button pops in. Each animated property has one owner: GSAP moves
- * the data-reel-* layers, hover effects live on their inner elements.
+ * the data-reel-* layers (WebGL follows them), hover effects live on
+ * their inner elements.
  */
-export function HomeReel({ panelRef, videoRef }: HomeReelProps) {
+export function HomeReel({ panelRef, videoRef, wipeRef }: HomeReelProps) {
   const sectionRef = useRef<HTMLElement>(null);
 
   useIsomorphicLayoutEffect(() => {
@@ -41,8 +45,9 @@ export function HomeReel({ panelRef, videoRef }: HomeReelProps) {
 
     const ctx = gsap.context(() => {
       // Final state, no autoplay: the curtain only exists for the entrance
+      // (scaled away rather than hidden: WebGL draws it from its scaleX)
       if (reducedMotion) {
-        gsap.set("[data-reel-wipe]", { autoAlpha: 0 });
+        gsap.set("[data-reel-wipe]", { scaleX: 0 });
         return;
       }
 
@@ -130,17 +135,20 @@ export function HomeReel({ panelRef, videoRef }: HomeReelProps) {
           />
         </span>
 
-        {/* Lifts off on hover so the footage reads brighter */}
+        {/* Fallback only: WebGL draws this gradient itself (same values,
+            in ReelVideo/shaders.ts) */}
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-linear-to-t from-trick-night/70 via-trick-night/20 to-transparent transition-opacity duration-700 ease-premium group-hover:opacity-60 group-focus-visible:opacity-60"
+          className="absolute inset-0 bg-linear-to-t from-trick-night/70 via-trick-night/20 to-transparent transition-opacity duration-700 ease-premium group-hover:opacity-60 group-focus-visible:opacity-60 group-data-webgl:hidden"
         />
 
-        {/* Brand curtain the entrance wipes off the footage */}
+        {/* Brand curtain the entrance wipes off the footage. GSAP keeps
+            scaling it once WebGL takes over; WebGL draws it from that */}
         <span
+          ref={wipeRef}
           data-reel-wipe
           aria-hidden="true"
-          className="absolute inset-0 origin-right bg-linear-to-r from-trick-primary-300 via-trick-primary-600 to-trick-accent-500"
+          className="absolute inset-0 origin-right bg-linear-to-r from-trick-primary-300 via-trick-primary-600 to-trick-accent-500 group-data-webgl:invisible"
         />
 
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-4 md:gap-6">
