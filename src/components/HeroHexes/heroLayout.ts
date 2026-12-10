@@ -98,6 +98,13 @@ export interface HeroHexSpec {
   mobile?: Placement;
   /** Portrait placement in the next section's composition */
   mobileTo?: Placement;
+  /**
+   * Where the hex sits once the user is halfway through the services
+   * section ("What We Do"): a second move, from the next section's
+   * composition. Needs `to` (and `mobileServices` alongside `mobileTo`).
+   */
+  services?: Placement;
+  mobileServices?: Placement;
 }
 
 /**
@@ -110,7 +117,17 @@ interface Placement {
   h: number;
   imageAlpha?: number;
   blur?: number;
+  /**
+   * What the placement rides with. "top" (default): the frame is laid out
+   * from the section's top, like the hero's and the next section's.
+   * "bottom": from its bottom, as if the section's bottom met the
+   * viewport's, for hexes in a section's lower corner whatever its height.
+   */
+  anchor?: "top" | "bottom";
 }
+
+/** hero, next = the section after the hero (about), services = the one after that */
+export type Composition = "hero" | "next" | "services";
 
 const frame = (
   from: Token,
@@ -151,9 +168,10 @@ function shapeOf(spec: HeroHexSpec, placement: Placement = spec) {
   };
 }
 
-function placementOf(spec: HeroHexSpec, composition: "hero" | "next", portrait: boolean): Placement {
+function placementOf(spec: HeroHexSpec, composition: Composition, portrait: boolean): Placement {
   if (portrait) {
-    if (composition === "next" && spec.mobileTo) return spec.mobileTo;
+    if (composition === "services" && spec.mobileServices) return spec.mobileServices;
+    if (composition !== "hero" && spec.mobileTo) return spec.mobileTo;
     if (spec.mobile) return spec.mobile;
     // Background: spread the desktop backdrop over the portrait frame,
     // smaller so the soft shapes still overlap into a haze
@@ -163,9 +181,39 @@ function placementOf(spec: HeroHexSpec, composition: "hero" | "next", portrait: 
       h: spec.h * 0.45,
     };
   }
-  if (composition === "next" && spec.to) return spec.to;
+  if (composition === "services" && spec.services) return spec.services;
+  if (composition !== "hero" && spec.to) return spec.to;
   return spec;
 }
+
+/*
+ * What We Do: every artwork hex lines up along the bottom of the section,
+ * riding with its bottom edge. Desktop: one row of ten across the frame,
+ * the end ones cut by the viewport's sides, each nudged up or down off
+ * the line (`dy`, FRAME px) so it doesn't read as a ruler. Portrait: a 3-4-3 honeycomb
+ * like the about section's, the middle row half a step over and cut too.
+ * Slots are given to hexes roughly in the order they sit in the about
+ * composition, so the move doesn't cross them over.
+ */
+const LINE_Y = 893;
+const LINE_H = 200;
+const HONEYCOMB_H = 124;
+const line = (x: number, dy: number): Placement => ({
+  x,
+  y: LINE_Y + dy,
+  h: LINE_H,
+  imageAlpha: 1,
+  blur: 0,
+  anchor: "bottom",
+});
+const honeycomb = (x: number, y: number): Placement => ({
+  x,
+  y,
+  h: HONEYCOMB_H,
+  imageAlpha: 1,
+  blur: 0,
+  anchor: "bottom",
+});
 
 export const HERO_HEXES: HeroHexSpec[] = [
   // Deep haze: big, very soft tints that give the background its depth
@@ -238,6 +286,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1353, y: 878, h: 135, imageAlpha: 1, blur: 0 },
     mobile: { x: 240, y: 590, h: 60 },
     mobileTo: { x: -15, y: 560, h: 60, imageAlpha: 1, blur: 0 },
+    services: line(630, -30),
+    mobileServices: honeycomb(70, 548),
   },
   {
     x: 918,
@@ -252,6 +302,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1788, y: 748, h: 135, imageAlpha: 1, blur: 0 },
     mobile: { x: 215, y: 264, h: 56 },
     mobileTo: { x: 180, y: 945, h: 60, imageAlpha: 1, blur: 0 },
+    services: line(1836, -15),
+    mobileServices: honeycomb(320, 754),
   },
   {
     x: 1050,
@@ -265,6 +317,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1553, y: 735, h: 320, imageAlpha: 1 },
     mobile: { x: 310, y: 870, h: 160 },
     mobileTo: { x: 180, y: 785, h: 150, imageAlpha: 1 },
+    services: line(1233, 10),
+    mobileServices: honeycomb(320, 548),
   },
   {
     x: 841,
@@ -278,6 +332,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1733, y: 958, h: 230, imageAlpha: 1 },
     mobile: { x: -20, y: 590, h: 120 },
     mobileTo: { x: 395, y: 600, h: 90, imageAlpha: 1 },
+    services: line(1635, 30),
+    mobileServices: honeycomb(382.5, 651),
   },
   {
     x: 808,
@@ -291,6 +347,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1150, y: 150, h: 290, imageAlpha: 1 },
     mobile: { x: 300, y: 40, h: 130 },
     mobileTo: { x: 70, y: 920, h: 110, imageAlpha: 1 },
+    services: line(228, -50),
+    mobileServices: honeycomb(70, 754),
   },
 
   // Artwork, front cluster
@@ -305,6 +363,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1247, y: 705, h: 240 },
     mobile: { x: 20, y: 255, h: 120 },
     mobileTo: { x: 15, y: 800, h: 110 },
+    services: line(429, 20),
+    mobileServices: honeycomb(7.5, 651),
   },
   {
     x: 86,
@@ -317,6 +377,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1693, y: 378, h: 250 },
     mobile: { x: 330, y: 690, h: 170 },
     mobileTo: { x: 290, y: 940, h: 120 },
+    services: line(1434, -60),
+    mobileServices: honeycomb(195, 754),
   },
   {
     x: 471,
@@ -329,6 +391,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1381, y: 425, h: 350 },
     mobile: { x: 130, y: 115, h: 220 },
     mobileTo: { x: 265, y: 625, h: 160 },
+    services: line(831, 45),
+    mobileServices: honeycomb(195, 548),
   },
   {
     x: 482,
@@ -341,6 +405,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1478, y: 118, h: 270 },
     mobile: { x: 120, y: 730, h: 230 },
     mobileTo: { x: 345, y: 800, h: 140 },
+    services: line(1032, -40),
+    mobileServices: honeycomb(257.5, 651),
   },
   {
     x: 240,
@@ -353,6 +419,8 @@ export const HERO_HEXES: HeroHexSpec[] = [
     to: { x: 1033, y: 478, h: 330 },
     mobile: { x: 335, y: 215, h: 200 },
     mobileTo: { x: 95, y: 640, h: 150 },
+    services: line(27, 35),
+    mobileServices: honeycomb(132.5, 651),
   },
 ];
 
@@ -404,18 +472,20 @@ export interface HexState {
   scale: number;
   imageAlpha: number;
   softness: number;
+  /** What it rides with in this composition (see Placement) */
+  anchor: "top" | "bottom";
 }
 
 /**
- * Every hex's state in one composition ("hero", or "next" = the following
- * section's) for the current viewport, on the desktop or portrait frame.
+ * Every hex's state in one composition (see Composition) for the current
+ * viewport, on the desktop or portrait frame.
  * The frame is cover-fit (like background-size: cover; capped on wide
  * portrait screens) around the viewport center, and deeper hexes are pushed
  * out along the camera ray, so each one lands exactly on its reference
  * position and size.
  */
 export function heroStates(
-  composition: "hero" | "next",
+  composition: Composition,
   viewportWidth: number,
   viewportHeight: number,
 ): HexState[] {
@@ -437,6 +507,7 @@ export function heroStates(
       scale: shape.h * k,
       imageAlpha: placement.imageAlpha ?? spec.imageAlpha ?? 1,
       softness: blur / shape.h,
+      anchor: placement.anchor ?? "top",
     };
   });
 }

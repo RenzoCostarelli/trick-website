@@ -114,7 +114,7 @@ src/
   same mapping via `--fpx: max(100vw/1863, 100lvh/1043)` (one frame px on
   screen) so text and logo stay locked to the hexes at any size.
 - **Hero → next section**: each hex has a hero placement and a `to`
-  placement for the next section. Hexes ride with the hero while scrolling,
+  placement for the next section (and a `services` one, see What We Do). Hexes ride with the hero while scrolling,
   then a triggered (not scrubbed) timeline moves them into the next
   section's composition. Background ghosts (no `to`) are a pinned backdrop.
 - **Logo**: `HeroLockup` is a fixed layer (iso + wordmark + tagline). On
@@ -150,6 +150,29 @@ src/
   shift/shadow constants (shape units) are tuned together. (Whole hexes
   coming out past the edge were tried and rejected: they didn't look
   right.)
+- **What We Do** (`HomeServices`, `id="services"`, between About and
+  Selected Work): four `ServiceCard`s in the portfolio cards' idiom
+  (cut-corner face over a hard colored frame) with an icon on a logo-hex
+  badge (SVG path from `lib/hex` `hexOutline`). Once the user is halfway
+  through it (`center center`), every artwork hex makes a second
+  triggered move, about -> a line along this section's bottom
+  (`services` / `mobileServices` placements in `heroLayout.ts`: one
+  nudged row on desktop, a 3-4-3 honeycomb on portrait). Placements with
+  `anchor: "bottom"` ride with the section's bottom edge, and their
+  scroll offset is scaled by depth so the line moves rigidly. The
+  section's bottom padding is the line's room (in `lvh`, like the frame).
+- **Portfolio** (`HomeWork`, "Selected Work"): Swiper carousel (1.25
+  cards per view on phones, 3.25 on desktop, bleeding off the right
+  edge). Cards (`HomeWork/WorkCard`) are the reel panel's silhouette
+  stood up, done with `clip-mask` in `cutPanel`'s proportions (cut 9.2%
+  of the card width via `cqw`, so slides are `@container`), plus the
+  hexes' hard colored shadow: the same shape grown and pushed
+  down-right, behind the face. Content is placeholder until Sanity.
+  Slides are sized in CSS (`slidesPerView="auto"`) and
+  `slidesOffsetAfter` matches the left gutter (Swiper takes the offset
+  out of the width it splits between slides otherwise). Swiper's base
+  CSS is imported into the `components` layer in `index.css` so
+  Tailwind utilities win over it.
 
 ## Sanity setup
 

@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { DataArrayTexture, Group } from 'three'
 
-import { STAGE_VIEW_HEIGHT, useStageActivity } from '@/components/WebGLStage'
+import { STAGE_CAMERA_Z, STAGE_VIEW_HEIGHT, useStageActivity } from '@/components/WebGLStage'
 import { useIsomorphicLayoutEffect } from '@/hooks/useIsomorphicLayoutEffect'
 import { gsap, prefersReducedMotion, ScrollTrigger } from '@/lib/gsap'
 import { type HexField, loadImageArrayTexture } from '@/lib/hex'
@@ -64,34 +64,44 @@ function buildIntro(field: HexField) {
 const INTRO_SETTLE_LEAD = 1.2
 
 /**
- * Move from the hero composition to the next section's, played (and
- * reversed) as a whole once the next section is reached, never scrubbed,
- * so it can't be left half-way. The timeline tweens one 0..1 value per hex
- * with `ease: none` (so reverse() is symmetric) and the easing is applied
- * when reading it. Hexes further left set off first: they have the longest
- * way to go.
+ * Move from one composition to the next (hero -> next section, then next
+ * section -> the services line), played (and reversed) as a whole once the
+ * section is reached, never scrubbed, so it can't be left half-way. The
+ * timeline tweens one 0..1 value per hex with `ease: none` (so reverse()
+ * is symmetric) and the easing is applied when reading it. Each hex's
+ * start time comes from `delays` (null: it doesn't move).
  */
 const MORPH_DURATION = 1.4
 const MORPH_STAGGER = 0.4
 const morphEase = gsap.parseEase('power2.inOut')
 // The move plays when the next section's top crosses this viewport line
 const MORPH_START = 'top 50%'
+// The move into the services section waits until the user is halfway
+// through it (its center crosses the viewport's), not as it enters
+const SERVICES_MORPH_START = 'center center'
 
-function buildMorph(progress: { t: number }[]) {
+function buildMorph(progress: { t: number }[], delays: (number | null)[]) {
   const tl = gsap.timeline({ paused: true })
-  HERO_HEXES.forEach((spec, i) => {
-    if (!spec.to) return
-    tl.to(
-      progress[i],
-      { t: 1, duration: MORPH_DURATION, ease: 'none' },
-      (1 - spec.x / FRAME.width) * MORPH_STAGGER,
-    )
+  delays.forEach((delay, i) => {
+    if (delay === null) return
+    tl.to(progress[i], { t: 1, duration: MORPH_DURATION, ease: 'none' }, delay)
   })
   return tl
 }
 
+// Hero -> next: hexes further left set off first, they have the longest
+// way to go. Next -> services: the line fills in from the left
+const NEXT_DELAYS = HERO_HEXES.map((spec) =>
+  spec.to ? (1 - spec.x / FRAME.width) * MORPH_STAGGER : null,
+)
+const SERVICES_DELAYS = HERO_HEXES.map((spec) =>
+  spec.services ? (spec.services.x / FRAME.width) * MORPH_STAGGER : null,
+)
+
 // How far toward the camera a hex arcs halfway through the move
 const MORPH_LIFT = 1.4
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 interface HeroHexesProps {
   /** The hero section: its hexes scroll with it until the next one is reached */
@@ -101,19 +111,32 @@ interface HeroHexesProps {
    * composition and from then on scroll with it.
    */
   nextSectionRef: RefObject<HTMLElement | null>
+  /**
+   * The section after that (services). Once it's reached, the hexes with a
+   * `services` placement leave the next section's composition for its
+   * corners; the scene stays on screen until it leaves.
+   */
+  servicesSectionRef: RefObject<HTMLElement | null>
   /** Fires once, as the intro is finishing (immediately with reduced motion) */
   onIntroSettle?: () => void
 }
 
-export function HeroHexes({ sectionRef, nextSectionRef, onIntroSettle }: HeroHexesProps) {
+export function HeroHexes({
+  sectionRef,
+  nextSectionRef,
+  servicesSectionRef,
+  onIntroSettle,
+}: HeroHexesProps) {
   const setActive = useStageActivity()
   const size = useThree((state) => state.size)
   const [field] = useState(createHeroField)
   const morph = useMemo(() => HERO_HEXES.map(() => ({ t: 0 })), [])
+  const servicesMorph = useMemo(() => HERO_HEXES.map(() => ({ t: 0 })), [])
   const states = useMemo(
     () => ({
       hero: heroStates('hero', size.width, size.height),
       next: heroStates('next', size.width, size.height),
+      services: heroStates('services', size.width, size.height),
     }),
     [size.width, size.height],
   )
@@ -169,14 +192,15 @@ export function HeroHexes({ sectionRef, nextSectionRef, onIntroSettle }: HeroHex
   useIsomorphicLayoutEffect(() => {
     const section = sectionRef.current
     const next = nextSectionRef.current
-    if (!section || !next) return
+    const services = servicesSectionRef.current
+    if (!section || !next || !services) return
 
     const ctx = gsap.context(() => {
-      // On screen from the hero entering until the next section leaves
+      // On screen from the hero entering until the services section leaves
       ScrollTrigger.create({
         trigger: section,
         start: 'top bottom',
-        endTrigger: next,
+        endTrigger: services,
         end: 'bottom top',
         onToggle: (self) => {
           setActive(self.isActive)
@@ -187,7 +211,13 @@ export function HeroHexes({ sectionRef, nextSectionRef, onIntroSettle }: HeroHex
       ScrollTrigger.create({
         trigger: next,
         start: MORPH_START,
-        animation: buildMorph(morph),
+        animation: buildMorph(morph, NEXT_DELAYS),
+        toggleActions: 'play none none reverse',
+      })
+      ScrollTrigger.create({
+        trigger: services,
+        start: SERVICES_MORPH_START,
+        animation: buildMorph(servicesMorph, SERVICES_DELAYS),
         toggleActions: 'play none none reverse',
       })
 
@@ -202,7 +232,16 @@ export function HeroHexes({ sectionRef, nextSectionRef, onIntroSettle }: HeroHex
     })
 
     return () => ctx.revert()
-  }, [field, morph, reducedMotion, sectionRef, nextSectionRef, setActive])
+  }, [
+    field,
+    morph,
+    servicesMorph,
+    reducedMotion,
+    sectionRef,
+    nextSectionRef,
+    servicesSectionRef,
+    setActive,
+  ])
 
   useEffect(() => {
     if (reducedMotion) return
@@ -220,33 +259,45 @@ export function HeroHexes({ sectionRef, nextSectionRef, onIntroSettle }: HeroHex
     const parallax = parallaxRef.current
     const hero = sectionRef.current
     const next = nextSectionRef.current
-    if (!parallax || !hero || !next) return
+    const services = servicesSectionRef.current
+    if (!parallax || !hero || !next || !services) return
 
     // Scroll attachment, in world units on the screen plane (N px of scroll
     // moves things N px there; deeper layers lag behind, for free parallax).
     // Each composition rides with its own section, and a moving hex blends
     // between the two, so the move stays continuous while the page scrolls.
     // The shared background is a pinned backdrop until the next section
-    // reaches the top, then leaves with it.
+    // reaches the top, then leaves with it. Services placements ride with
+    // that section's top or bottom (see the placement's anchor), rigidly:
+    // their offset is pushed out with depth so the line holds together
+    // instead of deeper hexes lagging behind.
     const unitsPerPx = STAGE_VIEW_HEIGHT / state.size.height
     const heroOffset = -hero.getBoundingClientRect().top * unitsPerPx
     const nextTop = next.getBoundingClientRect().top
     const nextOffset = -nextTop * unitsPerPx
     const backdropOffset = Math.max(0, -nextTop) * unitsPerPx
+    const servicesRect = services.getBoundingClientRect()
+    const servicesOffset = {
+      top: -servicesRect.top * unitsPerPx,
+      bottom: (state.size.height - servicesRect.bottom) * unitsPerPx,
+    }
 
-    // Layout: hero composition -> next section's, per hex
+    // Layout: hero composition -> next section's -> services', per hex
     field.instances.forEach((instance, i) => {
       const a = states.hero[i]
       const b = states.next[i]
+      const c = states.services[i]
       const t = morphEase(morph[i].t)
-      const scroll = HERO_HEXES[i].to ? heroOffset + (nextOffset - heroOffset) * t : backdropOffset
+      const t2 = morphEase(servicesMorph[i].t)
+      const scroll = HERO_HEXES[i].to ? mix(heroOffset, nextOffset, t) : backdropOffset
       const { base, look } = instance
-      base.x = a.x + (b.x - a.x) * t
-      base.y = a.y + (b.y - a.y) * t + scroll
-      base.z = a.z + Math.sin(Math.PI * t) * MORPH_LIFT
-      base.scale = a.scale + (b.scale - a.scale) * t
-      look.imageAlpha = a.imageAlpha + (b.imageAlpha - a.imageAlpha) * t
-      look.softness = a.softness + (b.softness - a.softness) * t
+      base.x = mix(mix(a.x, b.x, t), c.x, t2)
+      const rigid = (STAGE_CAMERA_Z - c.z) / STAGE_CAMERA_Z
+      base.y = mix(mix(a.y, b.y, t) + scroll, c.y + servicesOffset[c.anchor] * rigid, t2)
+      base.z = a.z + (Math.sin(Math.PI * t) + Math.sin(Math.PI * t2)) * MORPH_LIFT
+      base.scale = mix(mix(a.scale, b.scale, t), c.scale, t2)
+      look.imageAlpha = mix(mix(a.imageAlpha, b.imageAlpha, t), c.imageAlpha, t2)
+      look.softness = mix(mix(a.softness, b.softness, t), c.softness, t2)
     })
 
     if (!reducedMotion) {

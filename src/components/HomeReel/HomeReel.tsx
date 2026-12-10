@@ -109,7 +109,7 @@ export function HomeReel({ panelRef, videoRef, wipeRef }: HomeReelProps) {
       ref={sectionRef}
       aria-label="Showreel"
       // Positioned so it paints above the fixed WebGL canvas (z-10)
-      className="relative z-20 px-6 py-24 md:px-[5.4vw] md:py-32"
+      className="relative z-20 px-6 pb-24 md:px-[5.4vw] md:pb-16"
     >
       {/* TODO: becomes a link to the reel on YouTube */}
       <button

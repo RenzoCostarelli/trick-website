@@ -7,18 +7,22 @@ import { HeroLockup } from "@/components/HeroLockup";
 import { HomeAbout } from "@/components/HomeAbout";
 import { HomeHero } from "@/components/HomeHero";
 import { HomeReel } from "@/components/HomeReel";
+import { HomeServices } from "@/components/HomeServices";
+import { HomeWork } from "@/components/HomeWork";
 import { ReelVideo } from "@/components/ReelVideo";
 import { WebGLStage } from "@/components/WebGLStage";
 
 /**
  * Sections are their own components; this page only wires the pieces that
  * span several of them: the WebGL stage (hero hexes that regroup for the
- * about section, the reel's footage drawn under its DOM panel) and the
- * fixed logo overlay that docks into the header.
+ * about section and then, one of them, for the services section's
+ * bottom-left corner; the reel's footage drawn under its DOM panel) and the fixed
+ * logo overlay that docks into the header.
  */
 export function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const aboutRef = useRef<HTMLElement>(null);
+  const servicesRef = useRef<HTMLElement>(null);
   const reelPanelRef = useRef<HTMLButtonElement>(null);
   const reelVideoRef = useRef<HTMLVideoElement>(null);
   const reelWipeRef = useRef<HTMLSpanElement>(null);
@@ -35,9 +39,14 @@ export function Home() {
           <HeroHexes
             sectionRef={heroRef}
             nextSectionRef={aboutRef}
+            servicesSectionRef={servicesRef}
             onIntroSettle={handleIntroSettle}
           />
-          <ReelVideo panelRef={reelPanelRef} videoRef={reelVideoRef} wipeRef={reelWipeRef} />
+          <ReelVideo
+            panelRef={reelPanelRef}
+            videoRef={reelVideoRef}
+            wipeRef={reelWipeRef}
+          />
         </WebGLStage>
 
         <HomeHero ref={heroRef} />
@@ -46,6 +55,8 @@ export function Home() {
           <ClientLogos />
         </div>
         <HomeAbout ref={aboutRef} />
+        <HomeServices ref={servicesRef} />
+        <HomeWork />
         <HomeReel
           panelRef={reelPanelRef}
           videoRef={reelVideoRef}

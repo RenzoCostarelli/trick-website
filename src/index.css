@@ -1,4 +1,10 @@
 @import "tailwindcss";
+/*
+ * Swiper's structural CSS (flex track, slide sizing), in the components
+ * layer: unlayered it would beat every Tailwind utility (e.g. its
+ * `.swiper { padding: 0 }` over a `pl-*` on the carousel).
+ */
+@import "swiper/css" layer(components);
 
 /*
  * Neris (titles) self-hosted from the Figma brand kit — Nunito (paragraphs)
